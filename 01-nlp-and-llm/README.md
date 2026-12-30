@@ -37,10 +37,12 @@
 #### Bước 1: Tokenizer (Cắt chữ thành mảng số nguyên ID)
 Thay vì cắt từng chữ cái (câu sẽ quá dài) hay từng từ nguyên vẹn (gặp từ mới như `"ChatGPT-5"` sẽ báo lỗi không có trong từ điển), các LLM (GPT, Llama, Qwen) dùng thuật toán **BPE (Byte-Pair Encoding)** để cắt theo **mảnh từ (subword)**:
 - **Cách BPE tạo từ điển (chạy tay trên 4 từ):** `"low low lower lowest"`
-  1. Ban đầu tách từng ký tự: `l o w`, `l o w`, `l o w e r`, `l o w e s t`.
-  2. Tìm cặp ký tự đứng cạnh nhau nhiều nhất: `(l, o)` xuất hiện 4 lần → gộp thành `lo`.
-  3. Tiếp theo `(lo, w)` xuất hiện 4 lần → gộp thành `low`.
-  4. Lặp lại cho tới khi đủ `50,000` (hoặc `128,000`) mảnh phổ biến nhất.
+  1. **Khởi đầu:** Bộ từ điển ban đầu chỉ có `256` ký tự/byte cơ bản (`a, b, c, ...`). Tách các từ ra từng ký tự: `l o w`, `l o w`, `l o w e r`, `l o w e s t`.
+  2. **Vòng lặp 1:** Tìm cặp ký tự đứng cạnh nhau nhiều nhất → `(l, o)` xuất hiện 4 lần → gộp thành mảnh mới **`lo`** và **thêm vào từ điển** (từ điển tăng lên `257` mục).
+  3. **Vòng lặp 2:** Tiếp tục tìm cặp nhiều nhất → `(lo, w)` xuất hiện 4 lần → gộp thành **`low`** và thêm vào từ điển (`258` mục).
+  4. **Điều kiện dừng:** Cứ lặp lại bước gộp như vậy cho tới khi tổng số mục trong từ điển (`vocab_size = V`) đạt đúng mốc do lập trình viên đặt sẵn:
+     - Các mô hình đời cũ (GPT-2, GPT-3) thường chọn dừng ở **`V = 50,000`** mảnh (tức lặp gộp khoảng ~`50,000` lần).
+     - Các mô hình đa ngôn ngữ mới (GPT-4o, Llama-3, Qwen) chọn dừng ở **`V = 128,000`** mảnh để chứa đủ mảnh từ phổ biến cho tiếng Việt, tiếng Nhật, code... *(Đây là 2 lựa chọn kích thước từ điển khác nhau, không phải 50,000 nằm trong 128,000!).*
 - **Kết quả:** Câu `"Mèo ăn cá"` → Tokenizer tra bảng đổi thành mảng 1 chiều `token_ids = [12, 85, 304]` (`shape = (3,)`).
 
 #### Bước 2: Embedding Layer (Tra bảng đổi ID thành Vector ngữ nghĩa)
@@ -65,6 +67,15 @@ Thay vì cắt từng chữ cái (câu sẽ quá dài) hay từng từ nguyên v
 #### 1. RNN (Recurrent Neural Network) & Căn bệnh Quên Đầu Câu
 - **Ẩn dụ Web Dev:** RNN hoạt động y hệt hàm `Array.reduce()` đọc từng từ từ trái sang phải, vừa đọc vừa cập nhật một biến ghi chú chung gọi là **Hidden State ($h_t$)**:
   $$h_t = \tanh(W_h h_{t-1} + W_x x_t + b)$$
+  *Chú thích ký hiệu:*
+  - `t` = vị trí từ hiện tại đang đọc (ví dụ `t = 1` là từ đầu tiên, `t = 2` là từ thứ hai).
+  - `h_t` = **trạng thái ẩn mới** (bộ nhớ ghi chú sau khi đọc xong từ thứ `t`).
+  - `h_{t-1}` = **trạng thái ẩn cũ** mang từ bước trước sang (lúc mới bắt đầu `t = 1` thì `h_0` là mảng toàn số `0`).
+  - `x_t` = **vector Embedding** của từ thứ `t` (từ mục `L2.1`).
+  - `W_h` = **ma trận trọng số** nhân với bộ nhớ cũ `h_{t-1}` (quyết định biến đổi/giữ lại ký ức cũ thế nào).
+  - `W_x` = **ma trận trọng số** nhân với từ mới `x_t` (quyết định nạp thông tin của từ hiện tại thế nào).
+  - `b` = độ lệch (**bias**).
+  - `tanh(...)` = hàm kích hoạt ép mọi số về khoảng `(-1, +1)` (đã học ở `L1.2`).
 - **Tại sao RNN quên sạch đầu câu dài?**
   - Muốn biết từ thứ `1` ảnh hưởng thế nào đến lỗi ở từ thứ `100`, Backprop (`L0.3`) phải **nhân lặp đi lặp lại 99 lần** ma trận $W_h$ và đạo hàm $\tanh' \le 1$.
   - Giống 99 bánh răng nhân với `0.5`: $0.5^{99} \approx 0$ → **Vanishing Gradient**!
@@ -76,8 +87,9 @@ LSTM tạo ra một luồng bộ nhớ thứ hai gọi là **Cell State ($c_t$)*
 2. **Input Gate ($i_t$ — Nút "Ghi thêm"):** Quyết định nạp thêm bao nhiêu % thông tin mới $\tilde{c}_t$ vào bộ nhớ.
 3. **Cập nhật Cell State bằng PHÉP CỘNG (Bí quyết sống còn!):**
    $$c_t = f_t \odot c_{t-1} + i_t \odot \tilde{c}_t$$
+   *Chú thích ký hiệu:* `c_t` = bộ nhớ dài hạn (Cell State) mới tại bước `t`; `c_{t-1}` = bộ nhớ dài hạn cũ từ bước `t-1`; `f_t` = cổng Quên (Forget Gate, giá trị `0..1`); `i_t` = cổng Ghi (Input Gate, giá trị `0..1`); $\tilde{c}_t$ = ứng viên thông tin mới vừa tạo ra từ từ hiện tại `x_t` và `h_{t-1}`; $\odot$ = nhân từng phần tử cùng vị trí (`element-wise`).
    - *Ví dụ dễ hiểu:* Đang đọc câu `"Con mèo [mà hôm qua tôi mua ở chợ...] đang ngủ"`. Khi đọc cụm ở giữa, LSTM bật **$f_t \approx 1.0$** và **$i_t \approx 0.0$** → $c_t \approx 1 \cdot c_{t-1} + 0 = c_{t-1}$ (bảo toàn nguyên vẹn ký ức `"Con mèo"` đi xuyên suốt câu!).
-4. **Output Gate ($o_t$ — Nút "Xuất ra ngoài"):** Lọc từ $c_t$ những gì cần thiết cho từ hiện tại để tạo ra $h_t = o_t \odot \tanh(c_t)$.
+4. **Output Gate ($o_t$ — Nút "Xuất ra ngoài"):** Lọc từ `c_t` những gì cần thiết cho từ hiện tại để tạo ra trạng thái ẩn phát ra ngoài: $h_t = o_t \odot \tanh(c_t)$ *(với `o_t` là cổng Xuất giá trị `0..1`)*.
 
 #### Tại sao công thức cộng của LSTM chống được Vanishing Gradient?
 - Nhớ lại quy tắc ở `L0.3`: phép **nhân lặp** làm gradient chết về `0`, còn phép **CỘNG** ($c_t = f_t \odot c_{t-1} + \dots$) không hề bị nhân ma trận $W_h$ hay kẹp trong hàm $\tanh$!
@@ -136,6 +148,7 @@ Mỗi từ tạo ra **3 vai trò** bằng cách nhân $X$ với 3 ma trận tr�
 
 #### Đi từng bước qua `shape` của công thức vàng
 $$\text{Attention}(Q, K, V) = \text{Softmax}\left(\frac{Q K^T}{\sqrt{d_k}}\right) V$$
+*Chú thích ký hiệu:* `Q` (Query) = ma trận các vector "từ khóa đi tìm" (`shape = (T, d_k)`); `K` (Key) = ma trận các vector "nhãn giới thiệu" (`shape = (T, d_k)`), `K^T` là chuyển vị của `K` (`shape = (d_k, T)`); `V` (Value) = ma trận các vector "nội dung thực sự" (`shape = (T, d_k)`); `T` = số lượng từ trong câu; `d_k` = số chiều của mỗi vector Query/Key (ví dụ `64`).
 
 1. **Tính điểm khớp giữa mọi cặp từ (`Q @ K.T`):**
    - `Q` có shape `(4, 64)`, `K.T` (lật ngang thành dọc) có shape `(64, 4)`.
@@ -212,6 +225,7 @@ h ──┬──▶ LayerNorm/RMSNorm ──▶ MLP / FFN (mở rộng 4x rồi
 - **Điều kiện tiên quyết:** `L0.2` (Low-Rank Matrix $B \cdot A$), `L1.5` (Bảng giải phẫu VRAM Adam), `L3.3`.
 - **Ẩn dụ Web Dev:** Base LLM 7B giống như một **Docker Base Image Read-Only** nặng 14 GB. Thay vì sửa toàn bộ 14 GB (đòi hỏi 112 GB VRAM cho Adam ở `L1.5`), **LoRA** đóng băng toàn bộ trọng số gốc $W_0$ và chỉ gắn thêm một **lớp Patch siêu mỏng** bằng tích 2 ma trận hạng thấp $B \cdot A$:
   $$h = \underbrace{W_0 x}_{\text{frozen (read-only)}} + \underbrace{\frac{\alpha}{r} B (A x)}_{\text{only these 2 thin matrices are trained}}$$
+  *Chú thích ký hiệu:* `x` = vector đầu vào; `h` = vector đầu ra; `W_0` = ma trận trọng số gốc đã pre-train (bị đóng băng); `A, B` = 2 ma trận hạng thấp siêu mỏng mới gắn thêm (chỉ 2 ma trận này được học); `r` = hạng (**rank**, độ mỏng của `A, B`, ví dụ `r = 8`); $\alpha$ (*alpha*) = hệ số khuếch đại giúp giữ độ lớn cập nhật ổn định khi đổi `r`.
   - Với $W_0$ kích thước `4096 × 4096` (`16.7 triệu` tham số) và rank `r = 8`:
     - $A$ có shape `(8, 4096)`, $B$ có shape `(4096, 8)` → tổng chỉ có **`65,536` tham số** (nhỏ hơn **256 lần**!).
     - Khởi tạo $B = 0$ để bước đầu tiên $BA = 0 \implies$ mô hình xuất phát y hệt mô hình gốc!
