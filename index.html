@@ -39,6 +39,10 @@
     </div>
 
     <div class="topbar-right">
+      <button id="glossaryBtn" class="pill-btn" title="Mở Từ điển ký hiệu giải thích sâu">
+        Ký hiệu
+      </button>
+
       <button id="quizModeBtn" class="pill-btn" title="Ẩn đáp án trong các Checkpoint để tự ôn tập">
         Tự kiểm tra: <strong id="quizModeState">Tắt</strong>
       </button>
@@ -103,6 +107,24 @@
   <!-- Mobile backdrop -->
   <div class="backdrop" id="backdrop"></div>
 
+  <!-- Symbol Deep-Dive Slide-over Drawer -->
+  <div class="sym-backdrop" id="symBackdrop"></div>
+  <aside class="sym-drawer" id="symDrawer" aria-label="Giải thích sâu ký hiệu" aria-hidden="true">
+    <div class="sym-drawer-header">
+      <div class="sym-drawer-title-wrap">
+        <span class="sym-drawer-heading" id="symDrawerHeading">Từ điển ký hiệu</span>
+      </div>
+      <button id="symDrawerClose" class="icon-btn" title="Đóng (Esc)" aria-label="Đóng">✕</button>
+    </div>
+    <div class="sym-drawer-body" id="symDrawerBody">
+      <!-- Populated by app.js -->
+    </div>
+  </aside>
+
+  <!-- Floating Hover Tooltip for Symbols -->
+  <div class="sym-tooltip" id="symTooltip" role="tooltip" aria-hidden="true"></div>
+
+  <script defer src="symbols.js"></script>
   <script defer src="app.js"></script>
 </body>
 </html>

@@ -81,6 +81,13 @@ const els = {
   progressFill: document.getElementById("progressFill"),
   quizModeBtn: document.getElementById("quizModeBtn"),
   quizModeState: document.getElementById("quizModeState"),
+  glossaryBtn: document.getElementById("glossaryBtn"),
+  symBackdrop: document.getElementById("symBackdrop"),
+  symDrawer: document.getElementById("symDrawer"),
+  symDrawerHeading: document.getElementById("symDrawerHeading"),
+  symDrawerBody: document.getElementById("symDrawerBody"),
+  symDrawerClose: document.getElementById("symDrawerClose"),
+  symTooltip: document.getElementById("symTooltip"),
   fontDec: document.getElementById("fontDec"),
   fontInc: document.getElementById("fontInc"),
   themeBtns: document.querySelectorAll(".theme-btn")
@@ -580,6 +587,208 @@ function enhanceArticle(modId) {
 
   setupScrollSpy(headings);
   updateCheckpointBlur();
+  enhanceSymbolLegends(modId);
+}
+
+/* ---------- Interactive Symbol Deep-Dive Drawer & Tooltips ---------- */
+function findSymbolEntry(rawKey, currentModId) {
+  const glossary = window.SYMBOL_GLOSSARY || [];
+  if (!rawKey) return null;
+  const cleaned = rawKey.trim().replace(/\s+/g, " ");
+
+  const matches = glossary.filter((item) =>
+    item.matchKeys.some((k) => k === cleaned || cleaned === k.replace(/\s+/g, ""))
+  );
+  if (!matches.length) return null;
+
+  // Prefer the definition belonging to the current module (e.g. w in Diffusion vs Weight in Foundations)
+  return matches.find((m) => m.module === currentModId) || matches[0];
+}
+
+function renderInlineLatex(tex) {
+  if (!window.katex) return tex;
+  try {
+    return window.katex.renderToString(tex, { displayMode: false, throwOnError: false });
+  } catch {
+    return tex;
+  }
+}
+
+function showSymbolTooltip(targetEl, entry) {
+  const tip = els.symTooltip;
+  if (!tip) return;
+  tip.innerHTML = `
+    <div class="sym-tooltip-title">${entry.name}</div>
+    <div>${entry.hoverSummary}</div>
+    <div class="sym-tooltip-cta">Bấm để xem giải thích sâu & ví dụ →</div>
+  `;
+  tip.classList.add("visible");
+  tip.setAttribute("aria-hidden", "false");
+
+  const rect = targetEl.getBoundingClientRect();
+  const tipRect = tip.getBoundingClientRect();
+  let top = rect.top - tipRect.height - 8;
+  if (top < 64) top = rect.bottom + 8;
+  let left = Math.min(Math.max(12, rect.left), window.innerWidth - tipRect.width - 12);
+
+  tip.style.top = `${top}px`;
+  tip.style.left = `${left}px`;
+}
+
+function hideSymbolTooltip() {
+  if (!els.symTooltip) return;
+  els.symTooltip.classList.remove("visible");
+  els.symTooltip.setAttribute("aria-hidden", "true");
+}
+
+function openSymbolDrawer(entry) {
+  hideSymbolTooltip();
+  els.symDrawer.classList.add("open");
+  els.symBackdrop.classList.add("open");
+  els.symDrawer.setAttribute("aria-hidden", "false");
+
+  if (entry) {
+    renderSymbolDetail(entry);
+  } else {
+    renderSymbolGlossaryList("");
+  }
+}
+
+function closeSymbolDrawer() {
+  els.symDrawer.classList.remove("open");
+  els.symBackdrop.classList.remove("open");
+  els.symDrawer.setAttribute("aria-hidden", "true");
+}
+
+function renderSymbolDetail(entry) {
+  els.symDrawerHeading.textContent = "Giải phẫu ký hiệu";
+  els.symDrawerBody.innerHTML = `
+    <div class="sym-detail-hero">
+      <div class="sym-detail-math">${renderInlineLatex(entry.symbol)}</div>
+      <div class="sym-detail-name">${entry.name}</div>
+      <div class="sym-detail-mod">Xuất hiện tại: ${entry.moduleLabel}</div>
+    </div>
+
+    <div class="sym-section">
+      <div class="sym-section-title">1. Trong bộ nhớ thực tế là gì?</div>
+      ${renderMarkdownWithMath(entry.whatIsIt)}
+    </div>
+
+    <div class="sym-section">
+      <div class="sym-section-title">2. Tính toán từng bước thế nào?</div>
+      ${renderMarkdownWithMath(entry.howCalculated)}
+    </div>
+
+    <div class="sym-section">
+      <div class="sym-section-title">3. Dùng để làm gì tiếp theo?</div>
+      ${renderMarkdownWithMath(entry.howUsed)}
+    </div>
+
+    <div class="sym-detail-actions">
+      <button type="button" class="pill-btn" id="symBackToList">← Tất cả ký hiệu</button>
+      <button type="button" class="pill-btn active" id="symJumpLesson">Mở bài ${entry.moduleLabel.split("•").pop().trim()} →</button>
+    </div>
+  `;
+
+  document.getElementById("symBackToList").addEventListener("click", () => {
+    renderSymbolGlossaryList("");
+  });
+  document.getElementById("symJumpLesson").addEventListener("click", () => {
+    closeSymbolDrawer();
+    navigateTo(entry.module, entry.section);
+  });
+}
+
+function renderSymbolGlossaryList(query) {
+  const glossary = window.SYMBOL_GLOSSARY || [];
+  els.symDrawerHeading.textContent = `Từ điển ký hiệu (${glossary.length})`;
+
+  const q = query.trim().toLowerCase();
+  const filtered = q
+    ? glossary.filter(
+        (g) =>
+          g.name.toLowerCase().includes(q) ||
+          g.symbol.toLowerCase().includes(q) ||
+          g.hoverSummary.toLowerCase().includes(q) ||
+          g.moduleLabel.toLowerCase().includes(q)
+      )
+    : glossary;
+
+  els.symDrawerBody.innerHTML = `
+    <input
+      type="search"
+      id="symSearchInput"
+      class="sym-search"
+      placeholder="Tìm ký hiệu (vd: h_t, LoRA, PPO, Q, K, V, CFG...)"
+      value="${query.replace(/"/g, "&quot;")}"
+    />
+    <div class="sym-list" id="symListWrap"></div>
+  `;
+
+  const listWrap = document.getElementById("symListWrap");
+  if (!filtered.length) {
+    listWrap.innerHTML = `<div style="color:var(--text-muted);font-size:13.5px;padding:12px 0;">Không tìm thấy ký hiệu phù hợp.</div>`;
+  } else {
+    filtered.forEach((item) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "sym-card";
+      btn.innerHTML = `
+        <div class="sym-card-top">
+          <span class="sym-card-math">${renderInlineLatex(item.symbol)}</span>
+          <span class="sym-card-mod">${item.moduleLabel}</span>
+        </div>
+        <div class="sym-card-name">${item.name}</div>
+        <div class="sym-card-summary">${item.hoverSummary}</div>
+      `;
+      btn.addEventListener("click", () => renderSymbolDetail(item));
+      listWrap.appendChild(btn);
+    });
+  }
+
+  const input = document.getElementById("symSearchInput");
+  input.focus();
+  input.setSelectionRange(input.value.length, input.value.length);
+  input.addEventListener("input", (e) => renderSymbolGlossaryList(e.target.value));
+}
+
+function enhanceSymbolLegends(modId) {
+  els.article.querySelectorAll("blockquote.legend-box li").forEach((li) => {
+    const strong = li.querySelector("strong");
+    if (!strong || strong.dataset.symBound) return;
+
+    // Extract original LaTeX from KaTeX annotation if present, else plain text
+    const ann = strong.querySelector('annotation[encoding="application/x-tex"]');
+    const rawKey = ann ? ann.textContent.trim() : strong.textContent.trim();
+    const entry = findSymbolEntry(rawKey, modId);
+    if (!entry) return;
+
+    strong.dataset.symBound = "true";
+    strong.classList.add("sym-trigger");
+    strong.setAttribute("tabindex", "0");
+    strong.setAttribute("role", "button");
+    strong.setAttribute("aria-label", `Xem giải thích sâu về ${entry.name}`);
+
+    const hint = document.createElement("span");
+    hint.className = "sym-trigger-hint";
+    hint.textContent = "↗";
+    strong.appendChild(hint);
+
+    strong.addEventListener("mouseenter", () => showSymbolTooltip(strong, entry));
+    strong.addEventListener("mouseleave", hideSymbolTooltip);
+    strong.addEventListener("focus", () => showSymbolTooltip(strong, entry));
+    strong.addEventListener("blur", hideSymbolTooltip);
+    strong.addEventListener("click", (e) => {
+      e.preventDefault();
+      openSymbolDrawer(entry);
+    });
+    strong.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        openSymbolDrawer(entry);
+      }
+    });
+  });
 }
 
 function updateCheckpointBlur() {
@@ -726,6 +935,21 @@ function init() {
   els.fontDec.addEventListener("click", () => applyFontSize(state.fontSize - 1));
   els.fontInc.addEventListener("click", () => applyFontSize(state.fontSize + 1));
   els.quizModeBtn.addEventListener("click", () => applyQuizMode(!state.quizMode));
+
+  if (els.glossaryBtn) {
+    els.glossaryBtn.addEventListener("click", () => openSymbolDrawer(null));
+  }
+  if (els.symDrawerClose) {
+    els.symDrawerClose.addEventListener("click", closeSymbolDrawer);
+  }
+  if (els.symBackdrop) {
+    els.symBackdrop.addEventListener("click", closeSymbolDrawer);
+  }
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && els.symDrawer && els.symDrawer.classList.contains("open")) {
+      closeSymbolDrawer();
+    }
+  });
 
   els.themeBtns.forEach((btn) => {
     btn.addEventListener("click", () => {
