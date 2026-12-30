@@ -409,10 +409,10 @@ for epoch in range(1, 21):                 # 20 Epochs (ôn đi ôn lại 800 �
 4. **Weight Decay (phạt trọng số lớn):**
    - **Ý tưởng:** mô hình học vẹt thường cần trọng số rất lớn để vẽ đường ranh giới ngoằn ngoèo bám từng điểm nhiễu. Ta cộng thêm một khoản phạt tỉ lệ với độ lớn của `w` vào Loss:
      $$L_{\text{total}} = L + \lambda \sum w^2$$
-     (`total` là tổng; $\lambda$ là hệ số do bạn chọn, ví dụ `0.01`.)
+     *Chú thích ký hiệu:* `L_total` = tổng điểm phạt mới; `L` = điểm phạt gốc từ dữ liệu; $\lambda$ (*lambda*) = hệ số độ mạnh khoản phạt do bạn chọn (ví dụ `0.01`); $\sum w^2$ = tổng bình phương tất cả các trọng số `w` trong mạng.
    - **Đạo hàm của khoản phạt:** $\frac{\partial (\lambda w^2)}{\partial w} = 2\lambda w$. Công thức cập nhật trở thành:
      $$w \leftarrow w - lr \cdot (g + 2\lambda w)$$
-     (với $g$ là gradient từ dữ liệu.)
+     *Chú thích ký hiệu:* `w` = trọng số đang cập nhật; `←` = gán giá trị mới cho `w`; `lr` = Learning Rate (tốc độ học); `g` = **Gradient** từ dữ liệu ($g = \frac{\partial L}{\partial w}$, kéo `w` theo hướng đoán đúng dữ liệu); `2λw` = đạo hàm khoản phạt Weight Decay (luôn kéo nhẹ `w` co về `0`).
    - **Tính tay:** `w = 10`, `lr = 0.1`, `λ = 0.01`, giả sử dữ liệu không cần `w` này (`g = 0`). Mỗi Step: `w = 10 - 0.1 × (0 + 0.2) = 9.98`, tức nhân với `(1 - 2·lr·λ) = 0.998`. Sau `1,000` Step: `0.998^1000 ≈ 0.135`, nên `w` co từ `10` xuống còn khoảng `1.35`.
    - **Vì sao chống overfitting:** trọng số nào dữ liệu thật sự cần (`g` luôn đẩy nó) thì giữ được. Trọng số chỉ phục vụ việc nhớ nhiễu (`g ≈ 0`) bị co dần về `0`.
    - *(Trong thực tế dùng bản `AdamW`, sẽ học ở `L1.5`.)*
@@ -588,6 +588,7 @@ $$W = \begin{bmatrix} 1 & 0.5 \\ 0 & 0.5 \\ -1 & 0.5 \end{bmatrix}\ (\text{shape
 #### 2. Mắt xích ② — Softmax biến Logits thành xác suất
 - **Công thức:**
   $$p_i = \frac{e^{z_i}}{S},\qquad S = \sum_j e^{z_j}$$
+  *Chú thích ký hiệu:* `i` = chỉ số lớp đang tính (ví dụ Mèo); `p_i` = xác suất đầu ra của lớp `i`; `z_i` = điểm số thô (logit) của lớp `i`; `e ≈ 2.718` = hằng số Euler; `S` = tổng các giá trị $e^{z_j}$ chạy qua **tất cả** các lớp `j`.
 - **Tại sao dùng $e^{z}$?** Để mọi số thành **dương** (xác suất không âm), giữ nguyên thứ tự lớn bé, và chia cho tổng `S` để các `p` cộng lại đúng `1`.
 - **Tính tay:** $e^{2} = 7.389,\ e^{1} = 2.718,\ e^{0} = 1.000$, tổng $S = 11.107$.
   $$p = \Big[\tfrac{7.389}{11.107},\ \tfrac{2.718}{11.107},\ \tfrac{1.000}{11.107}\Big] = [\,0.6652,\ 0.2447,\ 0.0900\,]$$
@@ -608,6 +609,7 @@ $$W = \begin{bmatrix} 1 & 0.5 \\ 0 & 0.5 \\ -1 & 0.5 \end{bmatrix}\ (\text{shape
 - **Hiểu trực giác tiền phạt:** `y_true = 100%`, AI đoán `66.5%` (còn thiếu `33.5%`). Ta đúng là đang phạt phần đoán thiếu đó, nhưng thay vì dùng thước thẳng `1 - p = 0.335`, Cross-Entropy dùng thước cong **`-ln(p) = 0.408`** để khi AI đoán sai nặng (ví dụ `1%`), tiền phạt vọt lên `4.61` ép máy sửa mạnh tay!
 - **Dạng tương đương** (PyTorch dùng dạng này vì ổn định số học, gọi là log-sum-exp):
   $$L = -z_c + \ln\sum_j e^{z_j} = -2 + \ln(11.107) = -2 + 2.408 = 0.408$$
+  *Chú thích ký hiệu:* `c` = chỉ số lớp đáp án đúng (ở đây là Mèo); `z_c` = logit của lớp đúng `c`; $\sum_j e^{z_j}$ = tổng mũ của tất cả các lớp `j`.
 - Trong PyTorch, `nn.CrossEntropyLoss` **đã chứa sẵn Softmax bên trong**, nên bạn đưa thẳng logits `z` vào, không tự thêm Softmax phía trước.
 
 #### 4. Tổng kết pha xuôi
@@ -703,6 +705,7 @@ Xét bài toán phân loại 3 con vật `[Mèo, Chó, Chim]`, với bức ảnh
 3. **Label Smoothing chữa bằng cách nào? (Tính tay từng ô!)**
    - Thay vì ép đáp án cứng `[1.0, 0.0, 0.0]`, ta làm mềm đi một lượng $\epsilon = 0.1$ (`10%`) rồi chia đều cho cả $C = 3$ lớp:
      $$y_i^{\text{smooth}} = (1 - \epsilon) \cdot y_i + \frac{\epsilon}{C}$$
+     *Chú thích ký hiệu:* $y_i^{\text{smooth}}$ = nhãn mềm mới của lớp `i`; $y_i$ = nhãn cứng gốc (`1` cho lớp đúng, `0` cho lớp sai); $\epsilon$ (*epsilon*) = tỷ lệ làm mềm do bạn chọn (ví dụ `0.1`); $C$ = tổng số lớp (ở đây là `3`).
    - Thay số ($\epsilon = 0.1,\; C = 3 \implies \frac{\epsilon}{C} \approx 0.033$):
      - **Mèo** ($y_0 = 1$): $0.9 \times 1 + 0.033 = \mathbf{0.933}$ (`93.3%`)
      - **Chó** ($y_1 = 0$): $0.9 \times 0 + 0.033 = \mathbf{0.033}$ (`3.3%`)
@@ -718,7 +721,7 @@ Xét bài toán phân loại 3 con vật `[Mèo, Chó, Chim]`, với bức ảnh
 6. **Z-Loss: cách khác để logits không phình ra mà vẫn giữ nhãn cứng `100%`:**
    - Cộng thêm vào Loss một khoản phạt trên `log Σ e^z` (còn gọi là log-normalizer, đây là đại lượng xấp xỉ logit lớn nhất):
      $$L_{\text{total}} = L_{\text{CE}} + \alpha \cdot \Big(\log \sum_i e^{z_i}\Big)^2$$
-     (với $\alpha$ rất nhỏ, ví dụ $10^{-4}$.)
+     *Chú thích ký hiệu:* `L_total` = tổng điểm phạt mới; `L_CE` = lỗi Cross-Entropy gốc; $\alpha$ (*alpha*) = hệ số phạt rất nhỏ (ví dụ $10^{-4}$); $z_i$ = logit của từng lớp `i`.
    - **Tính tay** với 2 lớp, logits `[z, 0]`, `α = 10^-4`, nhãn cứng `[1, 0]`:
 
      | `z` | Cross-Entropy | Khoản phạt Z-Loss | **Tổng** |
