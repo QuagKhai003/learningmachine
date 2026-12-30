@@ -1,8 +1,7 @@
 # 📘 Nhánh 1: Natural Language Processing (NLP) & Large Language Models (LLMs)
 
-> **Vị trí trên cây:** Nhánh 1 (`Level 2 → Level 4`).  
-> **Điều kiện tiên quyết:** Đã hoàn thành [00-foundations](../00-foundations/README.md) (`Level 0` và `Level 1`).  
-> **Cam kết sư phạm:** Mọi ký hiệu lạ (`h_t`, `c_t`, `⊙`, `[h, x]`, `Q/K/V`, `.detach()`, `-\infty`) đều được giải thích thẳng bằng mảng/code trước khi đi vào công thức.
+**Vị trí trên cây:** Nhánh 1 (`Level 2 → Level 4`).  
+**Điều kiện tiên quyết:** Đã hoàn thành [00-foundations](../00-foundations/README.md) (`Level 0` và `Level 1`).
 
 ---
 
@@ -28,41 +27,40 @@
 
 ---
 
-## 🌿 LEVEL 2: Biểu Diễn Văn Bản & Mô Hình Chuỗi (Tuần 1)
+## 🌿 LEVEL 2: Biểu Diễn Văn Bản & Mô Hình Chuỗi
 
-### L2.1: Tokenization (BPE) & Embeddings (Biến Chữ Thành Tensor)
-- **Điều kiện tiên quyết:** `L0.1` (`shape`), `L0.2`.
-- **Vấn đề:** Mạng Neural chỉ biết nhân ma trận trên số thực; nó không hiểu chữ `"Mèo"` là gì! Ta cần 2 bước chuyển đổi:
+### L2.1: Tokenization (BPE) & Embeddings
 
-#### Bước 1: Tokenizer (Cắt chữ thành mảng số nguyên ID)
-Thay vì cắt từng chữ cái (câu sẽ quá dài) hay từng từ nguyên vẹn (gặp từ mới như `"ChatGPT-5"` sẽ báo lỗi không có trong từ điển), các LLM (GPT, Llama, Qwen) dùng thuật toán **BPE (Byte-Pair Encoding)** để cắt theo **mảnh từ (subword)**:
-- **Cách BPE tạo từ điển (chạy tay trên 4 từ):** `"low low lower lowest"`
-  1. **Khởi đầu:** Bộ từ điển ban đầu chỉ có `256` ký tự/byte cơ bản (`a, b, c, ...`). Tách các từ ra từng ký tự: `l o w`, `l o w`, `l o w e r`, `l o w e s t`.
-  2. **Vòng lặp 1:** Tìm cặp ký tự đứng cạnh nhau nhiều nhất → `(l, o)` xuất hiện 4 lần → gộp thành mảnh mới **`lo`** và **thêm vào từ điển** (từ điển tăng lên `257` mục).
-  3. **Vòng lặp 2:** Tiếp tục tìm cặp nhiều nhất → `(lo, w)` xuất hiện 4 lần → gộp thành **`low`** và thêm vào từ điển (`258` mục).
-  4. **Điều kiện dừng:** Cứ lặp lại bước gộp như vậy cho tới khi tổng số mục trong từ điển (`vocab_size = V`) đạt đúng mốc do lập trình viên đặt sẵn:
-     - Các mô hình đời cũ (GPT-2, GPT-3) thường chọn dừng ở **`V = 50,000`** mảnh (tức lặp gộp khoảng ~`50,000` lần).
-     - Các mô hình đa ngôn ngữ mới (GPT-4o, Llama-3, Qwen) chọn dừng ở **`V = 128,000`** mảnh để chứa đủ mảnh từ phổ biến cho tiếng Việt, tiếng Nhật, code... *(Đây là 2 lựa chọn kích thước từ điển khác nhau, không phải 50,000 nằm trong 128,000!).*
-- **Kết quả:** Câu `"Mèo ăn cá"` → Tokenizer tra bảng đổi thành mảng 1 chiều `token_ids = [12, 85, 304]` (`shape = (3,)`).
+Mạng Neural chỉ nhân ma trận trên số thực và không hiểu chữ viết. Để đưa văn bản vào mạng, ta đi qua hai bước: cắt chữ thành dãy số nguyên ID (Tokenization), rồi tra bảng đổi từng ID thành một vector số thực (Embedding).
 
-#### Bước 2: Embedding Layer (Tra bảng đổi ID thành Vector ngữ nghĩa)
-- **Ẩn dụ Web Dev:** Embedding chỉ là một **bảng tra cứu (Lookup Table)** dạng ma trận `E` có `shape = (V, d)` (ví dụ `V = 50,000` từ, mỗi từ được biểu diễn bằng `d = 4` số — ngoài đời thực là `768` hoặc `4096` số):
-  ```text
-  ID 12 ("Mèo")  ──▶  [ 0.8,  0.9, -0.1,  0.2]
-  ID 85 ("ăn")   ──▶  [-0.3,  0.1,  0.7,  0.5]
-  ID 304 ("cá")  ──▶  [ 0.7,  0.8,  0.2, -0.4]
-  ```
-- Đưa `token_ids` có `shape = (3,)` qua Embedding → ta thu được 1 ma trận `X` có **`shape = (3, 4)`** (3 từ, mỗi từ 4 số)!
-- Trong lúc train, chính bảng `E` cũng được cập nhật bằng Backprop → các từ gần nghĩa (`"Mèo"` và `"Chó"`) tự động có vector gần giống nhau (Dot Product lớn).
+#### 1. Tokenizer và thuật toán BPE (Byte-Pair Encoding)
+
+Nếu cắt văn bản theo từng chữ cái thì câu sẽ quá dài; còn nếu cắt theo từng từ nguyên vẹn thì từ điển sẽ khổng lồ và gặp từ mới như `"ChatGPT-5"` sẽ báo lỗi. Các LLM hiện đại (GPT, Llama, Qwen) dùng BPE để cắt theo mảnh từ phổ biến (subword).
+
+Cách BPE xây dựng từ điển từ kho văn bản mẫu `"low low lower lowest"`:
+
+1. Khởi đầu với 256 ký tự/byte cơ bản (`a, b, c...`) và tách mọi từ ra từng ký tự: `l o w`, `l o w`, `l o w e r`, `l o w e s t`.
+2. Vòng 1: tìm cặp ký tự đứng cạnh nhau nhiều nhất là `(l, o)` (xuất hiện 4 lần), gộp thành mảnh mới `lo` và thêm vào từ điển (257 mục).
+3. Vòng 2: tìm cặp tiếp theo là `(lo, w)`, gộp thành `low` và thêm vào từ điển (258 mục).
+4. Lặp lại cho đến khi tổng số mục trong từ điển (`vocab_size = V`) đạt mốc lập trình viên đặt sẵn. Các mô hình đời cũ (GPT-2, GPT-3) thường chọn dừng ở `V = 50,000`; các mô hình đa ngôn ngữ mới (GPT-4o, Llama-3, Qwen) chọn `V = 128,000` để chứa đủ mảnh từ cho tiếng Việt, tiếng Nhật và mã nguồn.
+
+Sau khi có từ điển, câu `"Mèo ăn cá"` được đổi thành mảng số nguyên `token_ids = [12, 85, 304]` có `shape = (3,)`.
+
+#### 2. Embedding Layer
+
+Embedding chỉ là một bảng tra cứu (Lookup Table) dạng ma trận `E` có kích thước `(V, d)`, trong đó `V` là số từ trong từ điển và `d` là số chiều biểu diễn mỗi từ (ví dụ 768 hoặc 4096):
+
+```text
+ID 12 ("Mèo")  ──▶  [ 0.8,  0.9, -0.1,  0.2]
+ID 85 ("ăn")   ──▶  [-0.3,  0.1,  0.7,  0.5]
+ID 304 ("cá")  ──▶  [ 0.7,  0.8,  0.2, -0.4]
+```
+
+Đưa `token_ids` có `shape = (3,)` qua bảng tra cứu này ta nhận về ma trận `X` có `shape = (3, 4)`. Trong quá trình huấn luyện, chính bảng `E` cũng được cập nhật bằng Backpropagation, nên các từ hay xuất hiện trong ngữ cảnh giống nhau (như `"Mèo"` và `"Chó"`) sẽ tự dịch chuyển lại gần nhau trong không gian vector.
 
 ---
 
 ### L2.2: RNN & LSTM — Giải Phẫu 3 Cổng & Đường Cao Tốc Gradient
-- **Điều kiện tiên quyết:** `L0.3` (Chain Rule & Vanishing Gradient), `L1.2` (Sigmoid/Tanh), `L2.1`.
-- **Giải mã ký hiệu lạ trước khi đọc:**
-  - Ký hiệu chỉ số dưới $t$ (như $x_t, h_t$): là dữ liệu tại **từ thứ $t$** trong câu (ví dụ $t=1$ là `"Mèo"`, $t=2$ là `"ăn"`).
-  - Ký hiệu $[h_{t-1}, x_t]$: chỉ đơn giản là **nối 2 mảng lại thành 1 mảng dài hơn** (`concat`). Ví dụ `[1, 2]` nối với `[3, 4]` thành `[1, 2, 3, 4]`.
-  - Ký hiệu $\odot$: là **nhân từng phần tử cùng vị trí** (`a * b` trong NumPy/PyTorch), ví dụ `[2, 3] ⊙ [4, 5] = [8, 15]`.
 
 #### 1. RNN (Recurrent Neural Network) và căn bệnh quên đầu câu
 
@@ -110,60 +108,50 @@ Ví dụ thế số lần đầu khi đang đọc mệnh đề phụ giữa câu
 
 $$c_t = \textcolor{#059669}{0.99} \cdot \textcolor{#2563eb}{2.0} + \textcolor{#c26d0a}{0.01} \cdot \textcolor{#be123c}{0.5} = 1.98 + 0.005 = 1.985$$
 
-Ký ức `"Con mèo"` được bảo toàn gần như nguyên vẹn xuyên suốt câu. Nhờ phép cộng này, đạo hàm trực tiếp $\frac{\partial c_t}{\partial c_{t-1}} \approx f_t$; khi $f_t \approx 1$, gradient chảy ngược qua 100 bước gần như không suy giảm ($1^{100} = 1$).
+Ký ức `"Con mèo"` được bảo toàn gần như nguyên vẹn xuyên suốt câu. Nhờ phép cập nhật cộng này, đạo hàm trực tiếp $\frac{\partial c_t}{\partial c_{t-1}} \approx f_t$; khi mạng học đặt $f_t \approx 1$, gradient chảy ngược qua 100 bước gần như không suy giảm ($1^{100} = 1$).
 
-- **🔓 Checkpoint — Câu 6 (NLP - Difficult):**
-  > *In an LSTM-based language model, which architectural feature is crucial to prevent gradient vanishing across long time spans?*  
-  > **Đáp án B:** **The additive cell-state update, regulated by forget and input gates.**
+🔓 **Checkpoint — Câu 6 (NLP - Difficult):**
+> *In an LSTM-based language model, which architectural feature is crucial to prevent gradient vanishing across long time spans?*  
+> **Đáp án B:** **The additive cell-state update, regulated by forget and input gates.**
 
 ---
 
-### L2.3: BPTT & Truncated BPTT (TBPTT) — Cơ Chế `.detach()`
-- **Điều kiện tiên quyết:** `L1.3` (Lưu Activations khi Forward), `L2.2`.
-- **Vấn đề:** Cuốn sách dài `50,000` từ. Nếu chạy Forward hết `50,000` từ rồi mới gọi `loss.backward()` (Full BPTT), GPU phải lưu activations của cả `50,000` bước → **tràn VRAM ngay lập tức!**
-- **Giải pháp — Truncated BPTT (TBPTT):** Cắt văn bản thành từng khúc ngắn (chunk), ví dụ mỗi khúc `64` từ:
+### L2.3: BPTT & Truncated BPTT (TBPTT)
+
+Khi huấn luyện trên một văn bản dài 50,000 từ, chạy Forward hết toàn bộ rồi mới gọi `loss.backward()` (Full BPTT) sẽ tràn VRAM vì phải lưu activations của cả 50,000 bước.
+
+Giải pháp **Truncated BPTT (TBPTT)** cắt văn bản thành từng khúc ngắn (chunk), ví dụ mỗi khúc 64 từ:
 
 ```python
 h, c = model.init_hidden(batch_size)
 
 for chunk_x, chunk_y in split_into_chunks(long_text, chunk_len=64):
-    # ⚠️ DÒNG QUAN TRỌNG NHẤT:
-    # .detach() GIỮ NGUYÊN con số trong (h, c) để mang ngữ cảnh sang khúc mới,
-    # NHƯNG xóa sạch lịch sử tính toán cũ -> backward() sẽ DỪNG LẠI ở ranh giới này!
+    # .detach() giữ nguyên giá trị số trong (h, c) để mang ngữ cảnh sang khúc mới,
+    # nhưng cắt đứt đồ thị tính toán để backward() dừng lại ở ranh giới này.
     h, c = h.detach(), c.detach()
 
     logits, (h, c) = model(chunk_x, (h, c))
     loss = criterion(logits, chunk_y)
     optimizer.zero_grad()
-    loss.backward()   # Gradient CHỈ chảy ngược tối đa 64 bước trong khúc hiện tại!
+    loss.backward()   # Gradient chỉ chảy ngược tối đa 64 bước trong khúc hiện tại
     optimizer.step()
 ```
 
-- **Hiểu thật rõ 2 ý để không bị lừa trong câu trắc nghiệm:**
-  1. **Hidden state `h` CÓ bị xóa về `0` không?** **KHÔNG!** Giá trị số của `h` vẫn được truyền tiếp sang khúc sau (carried forward).
-  2. **Vậy hạn chế chính là gì?** **Gradient bị chặn đứng, không thể chảy ngược vượt qua ranh giới cắt (truncation boundaries)** — dù hidden state vẫn được truyền tiếp!
+Cần phân biệt rõ hai điểm: hidden state `h` **không** bị xóa về 0 mà vẫn được truyền tiếp sang khúc sau để giữ ngữ cảnh khi chạy xuôi. Hạn chế thực sự của TBPTT là **gradient bị chặn đứng tại ranh giới cắt**, không thể chảy ngược xuyên qua ranh giới dù hidden state vẫn được truyền tiếp.
 
-- **🔓 Checkpoint — Câu 2 (NLP - Standard):**
-  > *What is the main limitation introduced by truncated backpropagation through time (TBPTT)?*  
-  > **Đáp án C:** **Gradients are prevented from flowing across truncation boundaries, even if hidden states are carried forward.**
+🔓 **Checkpoint — Câu 2 (NLP - Standard):**
+> *What is the main limitation introduced by truncated backpropagation through time (TBPTT)?*  
+> **Đáp án C:** **Gradients are prevented from flowing across truncation boundaries, even if hidden states are carried forward.**
 
 ---
 
-## 🌳 LEVEL 3: Kiến Trúc Transformer (Tuần 2)
+## 🌳 LEVEL 3: Kiến Trúc Transformer
 
-> **Tại sao Transformer khai tử RNN/LSTM?** RNN phải đọc từng từ tuần tự `t=1 → t=2 → t=3` (không tận dụng được GPU tính song song). **Transformer** cho **mọi từ trong câu nhìn trực tiếp vào nhau cùng một lúc** chỉ bằng phép nhân ma trận!
+RNN và LSTM phải đọc từng từ tuần tự từ trái sang phải nên không tận dụng được khả năng tính song song của GPU. Kiến trúc **Transformer** bỏ hoàn toàn vòng lặp tuần tự, cho phép mọi từ trong câu nhìn trực tiếp vào nhau cùng một lúc bằng phép nhân ma trận.
 
-### L3.1: Scaled Dot-Product Attention (Ý Nghĩa Từng Ô & Chứng Minh $1/\sqrt{d}$)
-- **Điều kiện tiên quyết:** `L0.2` (Dot Product & MatMul), `L0.4` ($\text{Var}(q\cdot k) = d$), `L1.4` (Softmax Saturation).
+### L3.1: Scaled Dot-Product Attention
 
-#### Ẩn dụ Web Dev: Soft Hash-Map / Tìm kiếm mờ
-Xét câu 4 từ: `["Con", "mèo", "rất", "mập"]` ($T = 4$ từ, mỗi từ là vector `64` số $\implies X$ có `shape = (4, 64)`).
-Mỗi từ tạo ra **3 vai trò** bằng cách nhân $X$ với 3 ma trận trọng số $W_Q, W_K, W_V$:
-- **Query ($Q$ — Từ khóa đi tìm):** Ví dụ từ `"mập"` tự hỏi: *"Ai đang mập vậy?"*
-- **Key ($K$ — Nhãn giới thiệu bản thân):** Từ `"mèo"` giơ biển: *"Tôi là danh từ động vật!"*
-- **Value ($V$ — Nội dung thực sự):** Toàn bộ ý nghĩa của từ `"mèo"`.
-
-#### Đi từng bước qua công thức Scaled Dot-Product Attention
+Hãy hình dung Attention giống một phép tìm kiếm mờ trong cơ sở dữ liệu. Xét câu 4 từ `["Con", "mèo", "rất", "mập"]` ($T = 4$, mỗi từ là vector 64 chiều nên `X` có `shape = (4, 64)`). Từ đầu vào `X`, mỗi từ tạo ra ba vai trò bằng ba phép nhân tuyến tính: **Query ($Q$)** là từ khóa đi tìm (từ `"mập"` tự hỏi ai đang mập), **Key ($K$)** là nhãn giới thiệu bản thân (từ `"mèo"` báo mình là danh từ động vật), và **Value ($V$)** là nội dung thực sự của từ đó.
 
 $$\text{Attention}(Q, K, V) = \text{Softmax}\left(\frac{Q K^T}{\sqrt{d_k}}\right) V$$
 
@@ -174,19 +162,11 @@ $$\text{Attention}(Q, K, V) = \text{Softmax}\left(\frac{Q K^T}{\sqrt{d_k}}\right
 > - **$T$**: số lượng token trong câu (ở ví dụ là 4).
 > - **$d_k$**: số chiều của mỗi vector Query và Key (ở ví dụ là 64).
 
-1. **Tính điểm khớp giữa mọi cặp từ (`Q @ K.T`):**
-   - `Q` có shape `(4, 64)`, `K.T` (lật ngang thành dọc) có shape `(64, 4)`.
-   - Nhân lại ra ma trận điểm số `S` có **`shape = (4, 4)`**!
-   - **Ý nghĩa từng ô:** Ô ở hàng `4` (`"mập"` là từ thứ 4), cột `2` (`"mèo"` là từ thứ 2) chính là **Dot Product** $q_{4} \cdot k_{2}$ — số càng lớn nghĩa là từ `"mập"` càng cần chú ý vào từ `"mèo"`!
-2. **Chia toàn bộ ma trận `S` cho $\sqrt{d_k}$ (với $d_k = 64 \implies$ chia cho `8`):**
-   - **Tại sao BẮT BUỘC chia cho $\sqrt{d_k}$?** (Ghép thẳng `L0.4` + `L1.4`!)
-     - Theo `L0.4`: Dot Product của 2 vector dài $d_k$ có phương sai bằng **`d_k`** (độ lệch chuẩn $\sqrt{d_k}$). Khi $d_k$ lớn (như `64` hay `512`), các con số trong `Q @ K.T` dễ phình to lên `+25`, `-30`.
-     - Theo `L1.4`: Đưa số lớn `[25, 2, -5]` vào **Softmax** sẽ làm Softmax bị **bão hòa** thành `[0.9999999, 0.0000001, 0]` → đạo hàm $p(1-p) \approx 0$ → **Gradient cực nhỏ, mạng ngừng học!**
-     - Chia cho $\sqrt{d_k}$ kéo phương sai về đúng **`1.0`**, cứu Softmax khỏi vùng chết!
-3. **Chạy Softmax trên từng hàng (`dim=-1`):**
-   - Biến mỗi hàng 4 số thành 4 tỷ lệ % cộng lại bằng `100%` (ví dụ hàng `"mập"` chú ý: `5%` vào `"Con"`, `80%` vào `"mèo"`, `10%` vào `"rất"`, `5%` vào chính nó).
-4. **Nhân với `V` (`(4, 4) @ (4, 64) -> (4, 64)`):**
-   - Từ `"mập"` trộn `80%` nội dung của `"mèo"` + `10%` của `"rất"`... → tạo ra vector mới giàu ngữ cảnh!
+Quy trình chạy qua bốn bước rõ ràng. Bước 1, nhân `Q @ K.T` (`(4, 64) @ (64, 4) → (4, 4)`) để tính điểm tương đồng giữa mọi cặp từ; ô ở hàng 4 (`"mập"`), cột 2 (`"mèo"`) chính là Dot Product $q_4 \cdot k_2$.
+
+Bước 2, chia toàn bộ ma trận điểm số đó cho $\sqrt{d_k}$ (với $d_k = 64$ thì chia cho 8). Như đã học ở `L0.4` và `L1.4`, Dot Product của hai vector dài $d_k$ có phương sai bằng $d_k$; khi $d_k$ lớn, các điểm số dễ phình lên `+25` hoặc `-30` và đẩy Softmax vào vùng bão hòa nơi đạo hàm $p(1 - p) \approx 0$. Chia cho $\sqrt{d_k}$ kéo phương sai về đúng 1.0, giữ gradient luôn khỏe mạnh.
+
+Bước 3, chạy Softmax theo từng hàng để biến điểm số thành tỷ lệ phần trăm cộng lại bằng 100% (ví dụ từ `"mập"` dồn 80% sự chú ý vào `"mèo"`). Bước 4, nhân ma trận trọng số `(4, 4)` với `V` `(4, 64)` để trộn nội dung các từ lại thành vector mới giàu ngữ cảnh có `shape = (4, 64)`.
 
 ```python
 import math, torch
@@ -201,24 +181,26 @@ def scaled_dot_product_attention(Q, K, V, mask=None):
     return weights @ V                                    # (B, T, d_k)
 ```
 
-- **🔓 Checkpoint — Câu 5 (NLP - Standard):**
-  > *Why is the dot-product attention score scaled by $1/\sqrt{d}$?*  
-  > **Đáp án B:** **To prevent large dot products from pushing the softmax into very small gradients.**
+🔓 **Checkpoint — Câu 5 (NLP - Standard):**
+> *Why is the dot-product attention score scaled by $1/\sqrt{d}$?*  
+> **Đáp án B:** **To prevent large dot products from pushing the softmax into very small gradients.**
 
 ---
 
 ### L3.2: Multi-Head Attention, Positional Encoding & Causal Mask
-- **Điều kiện tiên quyết:** `L3.1`.
-1. **Multi-Head Attention:** Thay vì chạy 1 đầu Attention lớn `512` chiều, ta chẻ thành **8 đầu song song**, mỗi đầu `64` chiều (`8 × 64 = 512`). Đầu 1 lo ngữ pháp, đầu 2 lo đại từ, đầu 3 lo thời gian... Cuối cùng ghép 8 mảng `64` chiều lại thành `512` chiều!
-2. **Positional Encoding (Đánh số thứ tự từ):** Vì Attention cho mọi từ nhìn nhau cùng lúc, `"Chó cắn người"` và `"Người cắn chó"` có tập từ giống hệt nhau! Do đó ta phải cộng thêm (hoặc xoay vector bằng **RoPE**) một tín hiệu chỉ rõ **vị trí `0, 1, 2, ...`** của từng từ.
-3. **Causal Mask (Che tương lai cho GPT):** Khi đang học đoán từ tiếp theo cho câu `"Con mèo rất mập"`, ở vị trí `"mèo"`, mô hình **chỉ được nhìn `"Con"` và `"mèo"`, cấm nhìn trộm `"rất"` và `"mập"`**.
-   - Cách làm: Trước khi qua Softmax, gán các ô nằm ở tương lai (tam giác trên của ma trận `4 × 4`) bằng **`-∞`** (`float("-inf")`). Vì $e^{-\infty} = \mathbf{0}$, xác suất chú ý vào các từ tương lai sẽ đúng bằng `0%`!
+
+Thay vì chạy một đầu Attention lớn 512 chiều, **Multi-Head Attention** chẻ thành 8 đầu song song, mỗi đầu 64 chiều. Mỗi đầu học một kiểu quan hệ riêng (ngữ pháp, đại từ, thời gian), rồi ghép lại thành 512 chiều.
+
+Vì Self-Attention xử lý mọi từ cùng lúc như một tập hợp không thứ tự (`"Chó cắn người"` và `"Người cắn chó"` có tập từ giống nhau), ta cần **Positional Encoding** (cộng vector vị trí hoặc xoay vector bằng RoPE) để đánh dấu thứ tự `0, 1, 2...` của từng từ.
+
+Với mô hình sinh văn bản như GPT, khi dự đoán từ tiếp theo ở vị trí `"mèo"`, mô hình chỉ được nhìn các từ phía trước và bị cấm nhìn trộm tương lai. Ta áp dụng **Causal Mask** bằng cách gán các ô tương lai (tam giác trên của ma trận `T × T`) bằng $-\infty$ trước khi qua Softmax; vì $e^{-\infty} = 0$, xác suất chú ý vào tương lai đúng bằng 0%.
 
 ---
 
 ### L3.3: Một Transformer Block Hoàn Chỉnh
-- **Điều kiện tiên quyết:** `L3.2`.
-Một mô hình như GPT-3 / Llama chỉ đơn giản là **xếp chồng 32 đến 96 khối giống hệt nhau** như dưới đây:
+
+Một LLM như GPT hay Llama đơn giản là xếp chồng 32 đến 96 khối giống hệt nhau:
+
 ```text
 x ──┬──▶ LayerNorm/RMSNorm ──▶ Multi-Head Self-Attention ──▶ (+) ──▶ h
     └──────────────────── (Đường tắt cộng Residual) ──────────┘
@@ -226,28 +208,29 @@ x ──┬──▶ LayerNorm/RMSNorm ──▶ Multi-Head Self-Attention ─�
 h ──┬──▶ LayerNorm/RMSNorm ──▶ MLP / FFN (mở rộng 4x rồi nén lại) ──▶ (+) ──▶ Output
     └──────────────────── (Đường tắt cộng Residual) ───────────────────────┘
 ```
-- **Self-Attention:** Giúp các từ **trao đổi thông tin với nhau**.
-- **MLP / FFN:** Xử lý sâu trên từng từ riêng lẻ (nơi lưu trữ tri thức/facts).
-- **Đường tắt cộng (`x + ...`):** Tạo đường cao tốc cho gradient (`L0.3`) để xếp chồng hàng chục lớp mà không bị Vanishing Gradient!
+
+Trong mỗi khối, Self-Attention giúp các từ trao đổi thông tin với nhau, MLP xử lý sâu trên từng từ riêng lẻ (nơi lưu trữ tri thức), còn đường tắt cộng Residual tạo đường cao tốc cho gradient để xếp chồng hàng chục tầng mà không bị Vanishing Gradient.
 
 ---
 
-## 🚀 LEVEL 4: Huấn Luyện, Fine-Tuning & Triển Khai LLM (Tuần 3 – 4)
+## 🚀 LEVEL 4: Huấn Luyện, Fine-Tuning & Triển Khai LLM
 
 ### L4.1: Next-Token Prediction, Label Smoothing & Calibration
-- **Điều kiện tiên quyết:** `L1.4` (Softmax, Cross-Entropy, Label Smoothing), `L3.3`.
-- **Pre-training:** Đưa câu `"Hôm nay trời rất"` vào Transformer → ở mỗi vị trí, đầu ra qua 1 lớp Linear chiếu ra `50,000` điểm số (Logits cho toàn bộ từ điển) → tính **Cross-Entropy Loss** với từ thật kế tiếp.
-- **Label Smoothing trong NLP:** Như đã giải thích ở `L1.4`, thay vì ép mô hình đặt `100%` xác suất vào 1 từ duy nhất (dễ gây Overconfidence — quá tự tin kể cả khi đoán sai), Label Smoothing làm dịu nhãn mục tiêu xuống `90%` (chia đều `10%` cho các từ còn lại). Kết quả: **ngăn phân phối quá tự tin, cải thiện Calibration**, dù giá trị likelihood trên nhãn cứng có thể giảm nhẹ.
 
-- **🔓 Checkpoint — Câu 1 (NLP - Standard):**
-  > *Which statement about label smoothing is most accurate?*  
-  > **Đáp án B:** **It discourages overconfident distributions, which can improve calibration even when likelihood is affected.**
+Trong pha Pre-training, ta đưa câu `"Hôm nay trời rất"` vào Transformer; ở mỗi vị trí, lớp Linear cuối chiếu ra điểm số cho toàn bộ từ điển (ví dụ 50,000 lớp) và tính Cross-Entropy Loss với từ thật kế tiếp.
+
+Khi áp dụng **Label Smoothing** trong NLP (đã phân tích chi tiết ở `L1.4`), nhãn mục tiêu được làm dịu từ 100% xuống ví dụ 90% để ngăn mô hình tạo ra phân phối quá tự tin (overconfident). Điều này giúp cải thiện độ hiệu chuẩn (Calibration) ngay cả khi giá trị log-likelihood trên nhãn cứng bị ảnh hưởng nhẹ.
+
+🔓 **Checkpoint — Câu 1 (NLP - Standard):**
+> *Which statement about label smoothing is most accurate?*  
+> **Đáp án B:** **It discourages overconfident distributions, which can improve calibration even when likelihood is affected.**
 
 ---
 
-### L4.2: Fine-Tuning & LoRA (Low-Rank Adaptation) — Giải Phẫu VRAM
-- **Điều kiện tiên quyết:** `L0.2` (Low-Rank Matrix $B \cdot A$), `L1.5` (Bảng giải phẫu VRAM Adam), `L3.3`.
-- **Ẩn dụ Web Dev:** Base LLM 7B giống như một **Docker Base Image Read-Only** nặng 14 GB. Thay vì sửa toàn bộ 14 GB (đòi hỏi 112 GB VRAM cho Adam ở `L1.5`), **LoRA** đóng băng toàn bộ trọng số gốc $W_0$ và chỉ gắn thêm một **lớp Patch siêu mỏng** bằng tích 2 ma trận hạng thấp $B \cdot A$:
+### L4.2: Fine-Tuning & LoRA (Low-Rank Adaptation)
+
+Hãy coi một LLM 7B đã pre-train giống như một Docker Base Image chỉ đọc nặng 14 GB. Thay vì sửa toàn bộ 14 GB đó (đòi hỏi 112 GB VRAM cho Adam như bảng ở `L1.5`), **LoRA** đóng băng toàn bộ trọng số gốc $W_0$ và chỉ gắn thêm một lớp patch siêu mỏng là tích của hai ma trận hạng thấp $B \cdot A$:
+
 $$h = \underbrace{W_0 x}_{\text{frozen (read-only)}} + \underbrace{\frac{\alpha}{r} B (A x)}_{\text{only these 2 thin matrices are trained}}$$
 
 > Chú thích ký hiệu
@@ -257,34 +240,31 @@ $$h = \underbrace{W_0 x}_{\text{frozen (read-only)}} + \underbrace{\frac{\alpha}
 > - **$A, B$**: hai ma trận hạng thấp siêu mỏng mới gắn thêm; chỉ hai ma trận này được huấn luyện.
 > - **$r$**: hạng (rank), tức độ mỏng của $A$ và $B$ (ví dụ $r = 8$).
 > - **$\alpha$** (*alpha*): hệ số khuếch đại giúp giữ biên độ cập nhật ổn định khi thay đổi $r$.
-  - Với $W_0$ kích thước `4096 × 4096` (`16.7 triệu` tham số) và rank `r = 8`:
-    - $A$ có shape `(8, 4096)`, $B$ có shape `(4096, 8)` → tổng chỉ có **`65,536` tham số** (nhỏ hơn **256 lần**!).
-    - Khởi tạo $B = 0$ để bước đầu tiên $BA = 0 \implies$ mô hình xuất phát y hệt mô hình gốc!
 
-#### Tại sao LoRA giảm mạnh bộ nhớ training? (Đừng mắc 3 bẫy kinh điển!)
-Đối chiếu lại bảng VRAM ở `L1.5` cho mô hình **7B tham số**:
-- ❌ *Bẫy 1:* "LoRA không lưu hidden states/activations." → **SAI!** Để tính đạo hàm cho $A, B$ ở lớp dưới, Backprop vẫn phải chạy xuyên qua $W_0$ và vẫn cần lưu activations!
-- ❌ *Bẫy 2:* "LoRA bỏ qua softmax hay bỏ backprop phần lớn mạng." → **SAI!** Vẫn chạy đủ Forward & Backward toàn mạng.
-- ✅ **Lý do thật sự:** Vì 99.5% trọng số gốc $W_0$ bị đóng băng (`requires_grad = False`), **Adam KHÔNG cần lưu Optimizer States (`master + m + v`, vốn chiếm 84 GB = 75% VRAM!) cho 99.5% trọng số đó nữa!** Bộ nhớ Adam tụt từ **84 GB** xuống còn **~0.4 GB**!
+Với $W_0$ kích thước `4096 × 4096` (16.7 triệu tham số) và rank `r = 8`, tổng tham số của $A$ `(8, 4096)` và $B$ `(4096, 8)` chỉ là `65,536` (nhỏ hơn 256 lần). Ma trận $B$ được khởi tạo bằng 0 để ở bước đầu tiên $B A = 0$, đảm bảo mô hình xuất phát y hệt mô hình gốc.
 
-- **🔓 Checkpoint — Câu 4 (NLP - Standard):**
-  > *LoRA reduces the amount of required training memory by:*  
-  > **Đáp án C:** **Avoiding most of the optimization states for the model weights.**
+Điều rất dễ hiểu nhầm là lý do LoRA giảm mạnh bộ nhớ huấn luyện. LoRA **không** bỏ lưu hidden states/activations, **không** bỏ tính softmax và **không** bỏ qua backpropagation qua mạng (vì gradient vẫn phải chảy xuyên qua $W_0$ để cập nhật $A, B$ ở các lớp dưới). Nguồn tiết kiệm chính đến từ việc đóng băng 99.5% trọng số gốc: **Adam không cần lưu Optimizer States (`master + m + v`, vốn chiếm 84 GB = 75% VRAM) cho phần trọng số bị đóng băng**, làm bộ nhớ Adam tụt từ 84 GB xuống dưới 0.5 GB.
+
+🔓 **Checkpoint — Câu 4 (NLP - Standard):**
+> *LoRA reduces the amount of required training memory by:*  
+> **Đáp án C:** **Avoiding most of the optimization states for the model weights.**
 
 ---
 
-### L4.3: LLM Inference & Serving 20/80
-- **Điều kiện tiên quyết:** `L3.2`, `L1.6`.
-1. **KV Cache:** Khi sinh câu trả lời từng từ một, thay vì tính lại vector Key ($K$) và Value ($V$) của toàn bộ câu cũ ở mỗi từ mới, ta lưu $K, V$ cũ vào VRAM (cache). Mỗi bước chỉ tính `1` từ mới rồi nối vào cache → nhanh hơn hàng chục lần!
-2. **Sampling:** `Temperature` (thấp `0.1` = nghiêm túc/chính xác; cao `1.0` = sáng tạo), `Top-p` (chỉ chọn trong nhóm từ có tổng xác suất tích lũy $\ge p$, ví dụ `0.9`).
-3. **Quantization (INT8 / INT4):** Nén mỗi trọng số từ `2 bytes` (FP16) xuống `0.5 bytes` (INT4) → giảm ~4× VRAM để chạy LLM ngay trên laptop cá nhân!
+### L4.3: LLM Inference & Serving
+
+Khi sinh câu trả lời từng từ một ở pha chạy thật, có ba kỹ thuật cốt lõi cần biết:
+
+- **KV Cache:** lưu lại các vector Key ($K$) và Value ($V$) của các từ cũ trong VRAM thay vì tính lại từ đầu ở mỗi từ mới, giúp tốc độ sinh chữ nhanh hơn hàng chục lần.
+- **Sampling:** chỉnh `Temperature` (thấp như `0.1` cho câu trả lời chính xác; cao như `1.0` cho sáng tạo) và `Top-p` (chỉ chọn trong nhóm từ có tổng xác suất tích lũy $\ge p$, ví dụ `0.9`).
+- **Quantization (INT8 / INT4):** nén mỗi trọng số từ 2 bytes (FP16) xuống 0.5 bytes (INT4), giảm gần 4 lần VRAM để chạy LLM ngay trên laptop cá nhân.
 
 ---
 
 ## 🧪 Mini-Lab Tổng Kết Nhánh 1
 
-1. **Lab Level 2:** Chạy 1 mạng LSTM nhỏ với `chunk_len = 32`, thử bật/tắt `.detach()` để tận mắt thấy khác biệt VRAM của TBPTT.
-2. **Lab Level 3:** Xem và gõ lại [nanoGPT của Andrej Karpathy](https://github.com/karpathy/ng-video-lecture) (~200 dòng PyTorch).
-3. **Lab Level 4:** Tự viết lớp `LoRALinear` (15 dòng PyTorch) gắn vào 1 lớp `nn.Linear(4096, 4096)` và in ra dung lượng `optimizer.state_dict()` trước và sau khi đóng băng `W_0`.
+1. Chạy một mạng LSTM nhỏ với `chunk_len = 32`, thử bật và tắt `.detach()` để quan sát sự khác biệt VRAM của TBPTT.
+2. Theo dõi và tự gõ lại [nanoGPT của Andrej Karpathy](https://github.com/karpathy/ng-video-lecture) (~200 dòng PyTorch).
+3. Tự viết lớp `LoRALinear` (15 dòng PyTorch) gắn vào `nn.Linear(4096, 4096)` và in ra dung lượng `optimizer.state_dict()` trước và sau khi đóng băng $W_0$.
 
 👉 **Bước tiếp theo:** Sang [Nhánh 2: Reinforcement Learning & LLM Alignment](../02-rl-and-alignment/README.md).
