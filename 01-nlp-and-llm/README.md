@@ -64,36 +64,53 @@ Thay vì cắt từng chữ cái (câu sẽ quá dài) hay từng từ nguyên v
   - Ký hiệu $[h_{t-1}, x_t]$: chỉ đơn giản là **nối 2 mảng lại thành 1 mảng dài hơn** (`concat`). Ví dụ `[1, 2]` nối với `[3, 4]` thành `[1, 2, 3, 4]`.
   - Ký hiệu $\odot$: là **nhân từng phần tử cùng vị trí** (`a * b` trong NumPy/PyTorch), ví dụ `[2, 3] ⊙ [4, 5] = [8, 15]`.
 
-#### 1. RNN (Recurrent Neural Network) & Căn bệnh Quên Đầu Câu
-- **Ẩn dụ Web Dev:** RNN hoạt động y hệt hàm `Array.reduce()` đọc từng từ từ trái sang phải, vừa đọc vừa cập nhật một biến ghi chú chung gọi là **Hidden State ($h_t$)**:
-  $$h_t = \tanh(W_h h_{t-1} + W_x x_t + b)$$
-  *Chú thích ký hiệu:*
-  - `t` = vị trí từ hiện tại đang đọc (ví dụ `t = 1` là từ đầu tiên, `t = 2` là từ thứ hai).
-  - `h_t` = **trạng thái ẩn mới** (bộ nhớ ghi chú sau khi đọc xong từ thứ `t`).
-  - `h_{t-1}` = **trạng thái ẩn cũ** mang từ bước trước sang (lúc mới bắt đầu `t = 1` thì `h_0` là mảng toàn số `0`).
-  - `x_t` = **vector Embedding** của từ thứ `t` (từ mục `L2.1`).
-  - `W_h` = **ma trận trọng số** nhân với bộ nhớ cũ `h_{t-1}` (quyết định biến đổi/giữ lại ký ức cũ thế nào).
-  - `W_x` = **ma trận trọng số** nhân với từ mới `x_t` (quyết định nạp thông tin của từ hiện tại thế nào).
-  - `b` = độ lệch (**bias**).
-  - `tanh(...)` = hàm kích hoạt ép mọi số về khoảng `(-1, +1)` (đã học ở `L1.2`).
-- **Tại sao RNN quên sạch đầu câu dài?**
-  - Muốn biết từ thứ `1` ảnh hưởng thế nào đến lỗi ở từ thứ `100`, Backprop (`L0.3`) phải **nhân lặp đi lặp lại 99 lần** ma trận $W_h$ và đạo hàm $\tanh' \le 1$.
-  - Giống 99 bánh răng nhân với `0.5`: $0.5^{99} \approx 0$ → **Vanishing Gradient**!
+#### 1. RNN (Recurrent Neural Network) và căn bệnh quên đầu câu
 
-#### 2. LSTM (Long Short-Term Memory) — Tách riêng "Băng chuyền trí nhớ"
-LSTM tạo ra một luồng bộ nhớ thứ hai gọi là **Cell State ($c_t$)** (bộ nhớ dài hạn) chạy song song với $h_t$ (bộ nhớ ngắn hạn phát ra ngoài), và dùng **3 công tắc (Gates)** có giá trị từ `0` (đóng hẳn) đến `1` (mở toang) nhờ hàm Sigmoid $\sigma$:
+RNN hoạt động giống hàm `Array.reduce()` trong lập trình: đọc từng từ từ trái sang phải, vừa đọc vừa cập nhật một biến ghi chú chung gọi là trạng thái ẩn ($h_t$):
 
-1. **Forget Gate ($f_t$ — Nút "Quên bớt"):** Quyết định giữ lại bao nhiêu % ký ức cũ $c_{t-1}$ (`1.0` = giữ nguyên 100%, `0.0` = xóa sạch).
-2. **Input Gate ($i_t$ — Nút "Ghi thêm"):** Quyết định nạp thêm bao nhiêu % thông tin mới $\tilde{c}_t$ vào bộ nhớ.
-3. **Cập nhật Cell State bằng PHÉP CỘNG (Bí quyết sống còn!):**
-   $$c_t = f_t \odot c_{t-1} + i_t \odot \tilde{c}_t$$
-   *Chú thích ký hiệu:* `c_t` = bộ nhớ dài hạn (Cell State) mới tại bước `t`; `c_{t-1}` = bộ nhớ dài hạn cũ từ bước `t-1`; `f_t` = cổng Quên (Forget Gate, giá trị `0..1`); `i_t` = cổng Ghi (Input Gate, giá trị `0..1`); $\tilde{c}_t$ = ứng viên thông tin mới vừa tạo ra từ từ hiện tại `x_t` và `h_{t-1}`; $\odot$ = nhân từng phần tử cùng vị trí (`element-wise`).
-   - *Ví dụ dễ hiểu:* Đang đọc câu `"Con mèo [mà hôm qua tôi mua ở chợ...] đang ngủ"`. Khi đọc cụm ở giữa, LSTM bật **$f_t \approx 1.0$** và **$i_t \approx 0.0$** → $c_t \approx 1 \cdot c_{t-1} + 0 = c_{t-1}$ (bảo toàn nguyên vẹn ký ức `"Con mèo"` đi xuyên suốt câu!).
-4. **Output Gate ($o_t$ — Nút "Xuất ra ngoài"):** Lọc từ `c_t` những gì cần thiết cho từ hiện tại để tạo ra trạng thái ẩn phát ra ngoài: $h_t = o_t \odot \tanh(c_t)$ *(với `o_t` là cổng Xuất giá trị `0..1`)*.
+$$h_t = \tanh(W_h h_{t-1} + W_x x_t + b)$$
 
-#### Tại sao công thức cộng của LSTM chống được Vanishing Gradient?
-- Nhớ lại quy tắc ở `L0.3`: phép **nhân lặp** làm gradient chết về `0`, còn phép **CỘNG** ($c_t = f_t \odot c_{t-1} + \dots$) không hề bị nhân ma trận $W_h$ hay kẹp trong hàm $\tanh$!
-- Đạo hàm trực tiếp $\frac{\partial c_t}{\partial c_{t-1}} \approx f_t$. Khi mạng học đặt $f_t \approx 1$, gradient đi ngược qua 100 bước gần như bằng $1^{100} = 1$ — tạo thành một **đường cao tốc (Gradient Highway)** cho tín hiệu học chảy thẳng về đầu câu!
+> Chú thích ký hiệu
+> - **$t$**: vị trí từ hiện tại đang đọc trong câu ($t = 1$ là từ đầu tiên, $t = 2$ là từ thứ hai).
+> - **$h_t$**: trạng thái ẩn (bộ nhớ mới) sau khi đọc xong từ thứ $t$.
+> - **$h_{t-1}$**: trạng thái ẩn (bộ nhớ cũ) mang từ bước trước sang (ở từ đầu tiên $t = 1$ thì $h_0$ là mảng toàn số 0).
+> - **$x_t$**: vector Embedding của từ thứ $t$ (từ mục `L2.1`).
+> - **$W_h$**: ma trận trọng số nhân với bộ nhớ cũ $h_{t-1}$, quyết định giữ và biến đổi ký ức cũ thế nào.
+> - **$W_x$**: ma trận trọng số nhân với từ mới $x_t$, quyết định nạp thông tin từ hiện tại thế nào.
+> - **$b$**: độ lệch (bias).
+> - **$\tanh$**: hàm kích hoạt ép mọi số về khoảng $(-1, +1)$.
+
+Ví dụ thế số lần đầu cho một bước đơn giản (mỗi biến là 1 con số) với $\textcolor{#059669}{W_h = 0.5}$, $\textcolor{#2563eb}{h_{t-1} = 0.8}$, $\textcolor{#059669}{W_x = 1.0}$, $\textcolor{#c26d0a}{x_t = 0.6}$ và $b = 0$:
+
+$$h_t = \tanh(\textcolor{#059669}{0.5} \cdot \textcolor{#2563eb}{0.8} + \textcolor{#059669}{1.0} \cdot \textcolor{#c26d0a}{0.6} + 0) = \tanh(1.0) \approx 0.76$$
+
+Điểm yếu chí mạng của RNN là hiện tượng quên đầu câu dài. Muốn biết từ thứ 1 ảnh hưởng thế nào đến lỗi ở từ thứ 100, Backpropagation phải nhân lặp đi lặp lại 99 lần ma trận $W_h$ cùng đạo hàm $\tanh' \le 1$. Giống 99 bánh răng nhân với 0.5 ($0.5^{99} \approx 0$), đạo hàm bị triệt tiêu sạch (**Vanishing Gradient**).
+
+#### 2. LSTM (Long Short-Term Memory): tách riêng băng chuyền trí nhớ
+
+LSTM bổ sung một luồng bộ nhớ thứ hai gọi là Cell State ($c_t$, bộ nhớ dài hạn) chạy song song với $h_t$ (bộ nhớ ngắn hạn phát ra ngoài), và dùng ba công tắc (Gates) có giá trị từ 0 đến 1 nhờ hàm Sigmoid $\sigma$:
+
+- Forget Gate ($f_t$): quyết định giữ lại bao nhiêu phần trăm ký ức cũ $c_{t-1}$ (1 là giữ nguyên, 0 là xóa sạch).
+- Input Gate ($i_t$): quyết định nạp thêm bao nhiêu phần trăm thông tin mới $\tilde{c}_t$.
+- Output Gate ($o_t$): lọc từ $c_t$ phần cần thiết để xuất ra ngoài thành $h_t = o_t \odot \tanh(c_t)$.
+
+Bí quyết sống còn của LSTM nằm ở công thức cập nhật Cell State bằng phép cộng:
+
+$$c_t = f_t \odot c_{t-1} + i_t \odot \tilde{c}_t$$
+
+> Chú thích ký hiệu
+> - **$c_t$**: bộ nhớ dài hạn (Cell State) mới tại bước $t$.
+> - **$c_{t-1}$**: bộ nhớ dài hạn cũ từ bước $t - 1$.
+> - **$f_t$**: cổng Quên (Forget Gate), giá trị trong khoảng $(0, 1)$.
+> - **$i_t$**: cổng Ghi (Input Gate), giá trị trong khoảng $(0, 1)$.
+> - **$\tilde{c}_t$**: ứng viên thông tin mới vừa tạo từ $x_t$ và $h_{t-1}$.
+> - **$\odot$**: phép nhân từng phần tử cùng vị trí (element-wise).
+
+Ví dụ thế số lần đầu khi đang đọc mệnh đề phụ giữa câu `"Con mèo [mà hôm qua tôi mua...] đang ngủ"`: mạng đặt $\textcolor{#059669}{f_t = 0.99}$ (giữ gần hết ký ức cũ $\textcolor{#2563eb}{c_{t-1} = 2.0}$) và $\textcolor{#c26d0a}{i_t = 0.01}$ (ít nạp nhiễu mới $\textcolor{#be123c}{\tilde{c}_t = 0.5}$):
+
+$$c_t = \textcolor{#059669}{0.99} \cdot \textcolor{#2563eb}{2.0} + \textcolor{#c26d0a}{0.01} \cdot \textcolor{#be123c}{0.5} = 1.98 + 0.005 = 1.985$$
+
+Ký ức `"Con mèo"` được bảo toàn gần như nguyên vẹn xuyên suốt câu. Nhờ phép cộng này, đạo hàm trực tiếp $\frac{\partial c_t}{\partial c_{t-1}} \approx f_t$; khi $f_t \approx 1$, gradient chảy ngược qua 100 bước gần như không suy giảm ($1^{100} = 1$).
 
 - **🔓 Checkpoint — Câu 6 (NLP - Difficult):**
   > *In an LSTM-based language model, which architectural feature is crucial to prevent gradient vanishing across long time spans?*  
@@ -146,9 +163,16 @@ Mỗi từ tạo ra **3 vai trò** bằng cách nhân $X$ với 3 ma trận tr�
 - **Key ($K$ — Nhãn giới thiệu bản thân):** Từ `"mèo"` giơ biển: *"Tôi là danh từ động vật!"*
 - **Value ($V$ — Nội dung thực sự):** Toàn bộ ý nghĩa của từ `"mèo"`.
 
-#### Đi từng bước qua `shape` của công thức vàng
+#### Đi từng bước qua công thức Scaled Dot-Product Attention
+
 $$\text{Attention}(Q, K, V) = \text{Softmax}\left(\frac{Q K^T}{\sqrt{d_k}}\right) V$$
-*Chú thích ký hiệu:* `Q` (Query) = ma trận các vector "từ khóa đi tìm" (`shape = (T, d_k)`); `K` (Key) = ma trận các vector "nhãn giới thiệu" (`shape = (T, d_k)`), `K^T` là chuyển vị của `K` (`shape = (d_k, T)`); `V` (Value) = ma trận các vector "nội dung thực sự" (`shape = (T, d_k)`); `T` = số lượng từ trong câu; `d_k` = số chiều của mỗi vector Query/Key (ví dụ `64`).
+
+> Chú thích ký hiệu
+> - **$Q$** (Query): ma trận các vector "từ khóa đi tìm", kích thước $(T, d_k)$.
+> - **$K$** (Key): ma trận các vector "nhãn giới thiệu", kích thước $(T, d_k)$; $K^T$ là chuyển vị của $K$ có kích thước $(d_k, T)$.
+> - **$V$** (Value): ma trận các vector "nội dung thực sự", kích thước $(T, d_k)$.
+> - **$T$**: số lượng token trong câu (ở ví dụ là 4).
+> - **$d_k$**: số chiều của mỗi vector Query và Key (ở ví dụ là 64).
 
 1. **Tính điểm khớp giữa mọi cặp từ (`Q @ K.T`):**
    - `Q` có shape `(4, 64)`, `K.T` (lật ngang thành dọc) có shape `(64, 4)`.
@@ -224,8 +248,15 @@ h ──┬──▶ LayerNorm/RMSNorm ──▶ MLP / FFN (mở rộng 4x rồi
 ### L4.2: Fine-Tuning & LoRA (Low-Rank Adaptation) — Giải Phẫu VRAM
 - **Điều kiện tiên quyết:** `L0.2` (Low-Rank Matrix $B \cdot A$), `L1.5` (Bảng giải phẫu VRAM Adam), `L3.3`.
 - **Ẩn dụ Web Dev:** Base LLM 7B giống như một **Docker Base Image Read-Only** nặng 14 GB. Thay vì sửa toàn bộ 14 GB (đòi hỏi 112 GB VRAM cho Adam ở `L1.5`), **LoRA** đóng băng toàn bộ trọng số gốc $W_0$ và chỉ gắn thêm một **lớp Patch siêu mỏng** bằng tích 2 ma trận hạng thấp $B \cdot A$:
-  $$h = \underbrace{W_0 x}_{\text{frozen (read-only)}} + \underbrace{\frac{\alpha}{r} B (A x)}_{\text{only these 2 thin matrices are trained}}$$
-  *Chú thích ký hiệu:* `x` = vector đầu vào; `h` = vector đầu ra; `W_0` = ma trận trọng số gốc đã pre-train (bị đóng băng); `A, B` = 2 ma trận hạng thấp siêu mỏng mới gắn thêm (chỉ 2 ma trận này được học); `r` = hạng (**rank**, độ mỏng của `A, B`, ví dụ `r = 8`); $\alpha$ (*alpha*) = hệ số khuếch đại giúp giữ độ lớn cập nhật ổn định khi đổi `r`.
+$$h = \underbrace{W_0 x}_{\text{frozen (read-only)}} + \underbrace{\frac{\alpha}{r} B (A x)}_{\text{only these 2 thin matrices are trained}}$$
+
+> Chú thích ký hiệu
+> - **$x$**: vector đầu vào của lớp Linear.
+> - **$h$**: vector đầu ra của lớp Linear.
+> - **$W_0$**: ma trận trọng số gốc đã pre-train, được đóng băng hoàn toàn.
+> - **$A, B$**: hai ma trận hạng thấp siêu mỏng mới gắn thêm; chỉ hai ma trận này được huấn luyện.
+> - **$r$**: hạng (rank), tức độ mỏng của $A$ và $B$ (ví dụ $r = 8$).
+> - **$\alpha$** (*alpha*): hệ số khuếch đại giúp giữ biên độ cập nhật ổn định khi thay đổi $r$.
   - Với $W_0$ kích thước `4096 × 4096` (`16.7 triệu` tham số) và rank `r = 8`:
     - $A$ có shape `(8, 4096)`, $B$ có shape `(4096, 8)` → tổng chỉ có **`65,536` tham số** (nhỏ hơn **256 lần**!).
     - Khởi tạo $B = 0$ để bước đầu tiên $BA = 0 \implies$ mô hình xuất phát y hệt mô hình gốc!

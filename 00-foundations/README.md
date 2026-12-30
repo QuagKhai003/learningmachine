@@ -202,55 +202,78 @@ Bản chất **cách tính giống hệt nhau 100%** — chúng chỉ khác nhau
     $$\nabla L = \left[\frac{\partial L}{\partial w_1},\; \frac{\partial L}{\partial w_2}\right] = [6 w_1 + 5 w_2,\; 5 w_1 + 4]$$
 
 #### 2. Cách máy tự tìm đáy (Gradient Descent)
-Tưởng tượng bạn bị bịt mắt đứng trên sườn đồi tối đen, muốn đi xuống **đáy thung lũng** (nơi hàm lỗi `Loss` nhỏ nhất):
-- Bạn thò chân dò độ dốc (tính **đạo hàm**):
-  - Nếu độ dốc **dương** (`+5`, nghĩa là đi sang phải sẽ **leo lên dốc**) → muốn xuống đáy bạn phải bước sang **trái** (trừ bớt `w`).
-  - Nếu độ dốc **âm** (`-5`, nghĩa là đi sang phải sẽ **xuống dốc**) → muốn xuống đáy bạn phải bước sang **phải** (cộng thêm `w`).
-- Gộp cả 2 trường hợp thành đúng **1 công thức duy nhất** (Gradient Descent):
-  $$w_{\text{new}} = w_{\text{old}} - \eta \cdot \frac{dL}{dw}$$
-   *(`new` là giá trị mới, `old` là giá trị cũ, $\frac{dL}{dw}$ là đạo hàm.)*
-  *(Trong đó $\eta$ — đọc là "ê-ta", gọi là **Learning Rate**, là độ dài mỗi bước chân, ví dụ `0.01`).*
-  - Kiểm tra dấu: đạo hàm = `+5` $\implies w_{\text{new}} = w_{\text{old}} - 0.01 \times 5$ (giảm `w` ✅). Đạo hàm = `-5` $\implies w_{\text{new}} = w_{\text{old}} - 0.01 \times (-5) = w_{\text{old}} + 0.05$ (tăng `w` ✅).
 
-#### 3. Chain Rule (Quy tắc mắt xích) trên mạng 2 lớp & Công thức tổng quát $N$ lớp
-Hãy gắn thẳng vào bài toán **Dự đoán giá nhà** với mạng **2 lớp** để thấy rõ vai trò của từng biến (`x`, `u`, `y`, `w1`, `w2`, `L`):
+Tưởng tượng bạn bị bịt mắt đứng trên sườn đồi tối đen và muốn đi xuống đáy thung lũng, nơi hàm lỗi nhỏ nhất. Bạn dò độ dốc (đạo hàm) tại vị trí đang đứng: nếu độ dốc dương (đi sang phải là leo lên dốc) thì bạn bước sang trái để giảm $w$; nếu độ dốc âm (đi sang phải là xuống dốc) thì bạn bước sang phải để tăng $w$.
+
+Cả hai trường hợp gộp lại thành một công thức duy nhất:
+
+$$w_{\text{new}} = w_{\text{old}} - \eta \cdot \frac{dL}{dw}$$
+
+> Chú thích ký hiệu
+> - **$w_{\text{new}}$**: giá trị trọng số sau khi cập nhật.
+> - **$w_{\text{old}}$**: giá trị trọng số trước khi cập nhật.
+> - **$\eta$** (*ê-ta*): Learning Rate, tức độ dài mỗi bước đi (ví dụ 0.01).
+> - **$\frac{dL}{dw}$**: đạo hàm (độ dốc) của hàm lỗi $L$ theo $w$.
+
+Ví dụ thế số lần đầu với $\textcolor{#2563eb}{w_{\text{old}} = 3}$, $\textcolor{#059669}{\eta = 0.01}$ và độ dốc $\textcolor{#be123c}{\frac{dL}{dw} = -5}$ (âm, đi sang phải là xuống dốc):
+
+$$w_{\text{new}} = \textcolor{#2563eb}{3} - \textcolor{#059669}{0.01} \times (\textcolor{#be123c}{-5}) = 3 + 0.05 = 3.05$$
+
+Dấu trừ gặp số âm tự đổi thành dấu cộng, nên máy tự động tăng $w$ sang phải đúng hướng xuống đáy.
+
+#### 3. Chain Rule trên mạng 2 lớp và công thức tổng quát $N$ lớp
+
+Gắn vào bài toán dự đoán giá nhà với mạng 2 lớp để thấy rõ vai trò của từng biến. Diện tích nhà cố định là $x = 2$ (trăm m²), giá nhà thật là $y_{\text{true}} = 10$ (tỷ), hai trọng số khởi tạo là $w_1 = 3$ và $w_2 = 1$:
+
 ```python
-x = 2                 # Input cố định: Diện tích nhà = 2 (trăm m²)
-y_true = 10           # Đáp án thật: Giá nhà = 10 tỷ
-w1, w2 = 3, 1         # 2 nút vặn (trọng số) của Lớp 1 và Lớp 2
-
-u = w1 * x            # Lớp 1: u = 3 * 2 = 6   (u là biến tạm sau Lớp 1)
-y = w2 * u            # Lớp 2: y = 1 * 6 = 6   (y là dự đoán cuối của AI)
-L = (y - y_true)**2   # Loss = (6 - 10)² = 16  (điểm phạt vì đoán sai)
+u = w1 * x            # Lớp 1: u = 3 * 2 = 6   (biến tạm sau Lớp 1)
+y = w2 * u            # Lớp 2: y = 1 * 6 = 6   (dự đoán cuối của AI)
+L = (y - y_true)**2   # Loss = (6 - 10)^2 = 16 (điểm phạt vì đoán sai)
 ```
-Sơ đồ đường đi: `x ──[w1]──▶ u ──[w2]──▶ y ──▶ L`
 
-- **Tại sao tính cho `w2` chỉ có 2 đạo hàm riêng, còn tính cho `w1` lại có 3 đạo hàm riêng?**
-  - **Với `w2` (Lớp 2):** `w2` nằm **trực tiếp** trong công thức của `y` (`y = w2 * u`). Từ `L` về `w2` chỉ đi qua **1 trạm trung gian là `y`** (2 chặng: `L ← y ← w2`):
-    $$\frac{\partial L}{\partial w_2} = \frac{\partial L}{\partial y} \times \frac{\partial y}{\partial w_2} = (-8) \times 6 = -48$$
-  - **Với `w1` (Lớp 1):** `w1` **không nằm trực tiếp trong `y`**, mà nằm trong biến tạm `u` (`u = w1 * x`), rồi `u` mới đi vào `y` (`y = w2 * u`). Từ `L` về `w1` phải đi qua **2 trạm trung gian là `y` và `u`** (3 chặng: `L ← y ← u ← w1`):
-    $$\frac{\partial L}{\partial w_1} = \frac{\partial L}{\partial y} \times \frac{\partial y}{\partial u} \times \frac{\partial u}{\partial w_1} = (-8) \times 1 \times 2 = -16$$
-  - 💡 **Mẹo kiểm tra không bao giờ viết sai công thức (triệt tiêu tử–mẫu):** Nhìn công thức của `w1`, $\partial y$ ở mẫu triệt tiêu $\partial y$ ở tử, $\partial u$ ở mẫu triệt tiêu $\partial u$ ở tử → cuối cùng còn lại đúng $\frac{\partial L}{\partial w_1}$!
+Đường đi của dữ liệu là `x → [w1] → u → [w2] → y → L`.
 
-- **Công thức tổng quát cho mạng $N$ lớp (`x → u1 → u2 → ... → u_N (= y) → L`):**
-  ```text
-  Chiều đánh số lớp (Forward, trái → phải):
-     x ──▶ [Lớp 1] ──▶ [Lớp 2] ──▶ [Lớp 3] ──▶ [Lớp 4] ──▶ L
-           (k = 1)     (k = 2)     (k = 3)     (k = N = 4)
-           Lớp ĐẦU                             Lớp CUỐI
+Với **Lớp 2 ($w_2$)**, biến $w_2$ nằm trực tiếp trong công thức $y = w_2 \cdot u$. Đi ngược từ $L$ về $w_2$ chỉ qua một trạm trung gian là $y$ (2 chặng):
 
-  Chiều Chain Rule chạy (Backward, đi ngược từ L bên phải ← về trái):
-           ◀────────────── dài nhất (5 bước) ─────────────◀── L
-                                               ◀─ ngắn nhất (2 bước) ─ L
-  ```
-  Để tính đạo hàm riêng cho trọng số $w_k$ ở **Lớp thứ $k$ bất kỳ**, bạn cứ đi ngược từng lớp từ cuối mạng (`L`) về tới đầu ra của Lớp $k$ (`u_k`), rồi nhân thêm bước cuối vào `w_k`:
-  $$\frac{\partial L}{\partial w_k} = \underbrace{\frac{\partial L}{\partial u_N} \times \frac{\partial u_N}{\partial u_{N-1}} \times \dots \times \frac{\partial u_{k+1}}{\partial u_k}}_{\text{chain from the last layer down to } u_k} \times \underbrace{\frac{\partial u_k}{\partial w_k}}_{\text{step inside layer } k}$$
-  *(Đánh số từ trái sang phải `1 → N`, nhưng đi ngược đạo hàm từ phải sang trái `L → N → ... → 1`: lớp cuối `k = N` ngay sát `L` chỉ có **2** đạo hàm riêng; mỗi lần lùi sâu thêm 1 lớp thì **nhân thêm 1** đạo hàm riêng — nên lớp đầu `k = 1` xa `L` nhất sẽ có **$N + 1$** đạo hàm riêng!).*
+$$\frac{\partial L}{\partial w_2} = \frac{\partial L}{\partial y} \times \frac{\partial y}{\partial w_2}$$
 
-- **Khi mạng có NHIỀU NHÁNH đan chéo (hàng triệu trọng số):** Chỉ cần đúng **2 quy tắc**:
-  - **Đi nối tiếp trên 1 đường:** **NHÂN** các đạo hàm lại (và tái sử dụng đoạn chung $\frac{\partial L}{\partial y}$ thay vì tính lại).
-  - **1 trọng số `w` rẽ ra nhiều nhánh song song (qua `a` và qua `b`) rồi gộp lại ở `L`:** **CỘNG** kết quả của tất cả các nhánh lại!
-    $$\frac{\partial L}{\partial w} = \left(\frac{\partial L}{\partial a} \times \frac{\partial a}{\partial w}\right) + \left(\frac{\partial L}{\partial b} \times \frac{\partial b}{\partial w}\right)$$
+Thế số với $\textcolor{#be123c}{\frac{\partial L}{\partial y} = -8}$ và $\textcolor{#2563eb}{\frac{\partial y}{\partial w_2} = u = 6}$:
+
+$$\frac{\partial L}{\partial w_2} = (\textcolor{#be123c}{-8}) \times \textcolor{#2563eb}{6} = -48$$
+
+Với **Lớp 1 ($w_1$)**, biến $w_1$ không xuất hiện trực tiếp trong $y$ mà nằm bên trong biến tạm $u$. Đi ngược từ $L$ về $w_1$ phải qua hai trạm trung gian là $y$ và $u$ (3 chặng):
+
+$$\frac{\partial L}{\partial w_1} = \frac{\partial L}{\partial y} \times \frac{\partial y}{\partial u} \times \frac{\partial u}{\partial w_1}$$
+
+Thế số với $\textcolor{#be123c}{\frac{\partial L}{\partial y} = -8}$, $\textcolor{#059669}{\frac{\partial y}{\partial u} = w_2 = 1}$ và $\textcolor{#c26d0a}{\frac{\partial u}{\partial w_1} = x = 2}$:
+
+$$\frac{\partial L}{\partial w_1} = (\textcolor{#be123c}{-8}) \times \textcolor{#059669}{1} \times \textcolor{#c26d0a}{2} = -16$$
+
+Mẹo kiểm tra công thức: nhìn các đạo hàm riêng như phân số nối đuôi nhau, $\partial y$ ở mẫu triệt tiêu $\partial y$ ở tử, $\partial u$ ở mẫu triệt tiêu $\partial u$ ở tử, cuối cùng còn đúng $\frac{\partial L}{\partial w_1}$.
+
+Với mạng có **$N$ lớp** (`x → u_1 → u_2 → ... → u_N (= y) → L`), ta đánh số lớp từ trái sang phải (`1` là lớp đầu, `N` là lớp cuối), nhưng khi tính đạo hàm thì đi ngược từ phải sang trái (từ $L$ lùi về):
+
+```text
+Chiều đánh số lớp (Forward, trái → phải):
+   x ──▶ [Lớp 1] ──▶ [Lớp 2] ──▶ [Lớp 3] ──▶ [Lớp 4] ──▶ L
+         (k = 1)     (k = 2)     (k = 3)     (k = N = 4)
+
+Chiều Chain Rule chạy (Backward, đi ngược từ L bên phải ← về trái):
+         ◀────────────── dài nhất (5 bước) ─────────────◀── L
+                                             ◀─ ngắn nhất (2 bước) ─ L
+```
+
+$$\frac{\partial L}{\partial w_k} = \underbrace{\frac{\partial L}{\partial u_N} \times \frac{\partial u_N}{\partial u_{N-1}} \times \dots \times \frac{\partial u_{k+1}}{\partial u_k}}_{\text{chain from the last layer down to } u_k} \times \underbrace{\frac{\partial u_k}{\partial w_k}}_{\text{step inside layer } k}$$
+
+> Chú thích ký hiệu
+> - **$N$**: tổng số lớp của mạng.
+> - **$k$**: số thứ tự của lớp đang xét, đếm từ trái sang phải ($1 \le k \le N$).
+> - **$u_k$**: đầu ra trung gian của lớp thứ $k$ (với lớp cuối $u_N = y$).
+> - **$w_k$**: trọng số nằm trong lớp thứ $k$.
+
+Khi mạng có nhiều nhánh đan chéo, bạn chỉ cần nhớ hai quy tắc: đi nối tiếp trên một đường thì **nhân** các đạo hàm lại; khi một trọng số $w$ rẽ ra nhiều nhánh song song (ví dụ qua $a$ và $b$) rồi gộp lại ở $L$ thì **cộng** kết quả của tất cả các nhánh:
+
+$$\frac{\partial L}{\partial w} = \left(\frac{\partial L}{\partial a} \times \frac{\partial a}{\partial w}\right) + \left(\frac{\partial L}{\partial b} \times \frac{\partial b}{\partial w}\right)$$
 
 #### 4. Vanishing & Exploding Gradient — Nguyên Nhân & Cách Xử Lý Chuẩn Công Nghiệp
 - **Nguyên nhân:** Vì Chain Rule nhân nối tiếp qua nhiều lớp:
@@ -407,15 +430,32 @@ for epoch in range(1, 21):                 # 20 Epochs (ôn đi ôn lại 800 �
 2. **Early Stopping:** dừng khi `val_loss` bắt đầu tăng ngược (đã học ở Bước 4).
 3. **Dropout:** mỗi Step, **tắt ngẫu nhiên khoảng `20%` neuron** (cho đầu ra bằng `0`). Mạng không thể dựa vào một nhóm neuron cố định (ví dụ nhóm chuyên nhận diện màu xanh) nên phải học nhiều dấu hiệu khác nhau. Khi chạy thật (`model.eval()`) thì bật lại toàn bộ neuron.
 4. **Weight Decay (phạt trọng số lớn):**
-   - **Ý tưởng:** mô hình học vẹt thường cần trọng số rất lớn để vẽ đường ranh giới ngoằn ngoèo bám từng điểm nhiễu. Ta cộng thêm một khoản phạt tỉ lệ với độ lớn của `w` vào Loss:
-     $$L_{\text{total}} = L + \lambda \sum w^2$$
-     *Chú thích ký hiệu:* `L_total` = tổng điểm phạt mới; `L` = điểm phạt gốc từ dữ liệu; $\lambda$ (*lambda*) = hệ số độ mạnh khoản phạt do bạn chọn (ví dụ `0.01`); $\sum w^2$ = tổng bình phương tất cả các trọng số `w` trong mạng.
-   - **Đạo hàm của khoản phạt:** $\frac{\partial (\lambda w^2)}{\partial w} = 2\lambda w$. Công thức cập nhật trở thành:
-     $$w \leftarrow w - lr \cdot (g + 2\lambda w)$$
-     *Chú thích ký hiệu:* `w` = trọng số đang cập nhật; `←` = gán giá trị mới cho `w`; `lr` = Learning Rate (tốc độ học); `g` = **Gradient** từ dữ liệu ($g = \frac{\partial L}{\partial w}$, kéo `w` theo hướng đoán đúng dữ liệu); `2λw` = đạo hàm khoản phạt Weight Decay (luôn kéo nhẹ `w` co về `0`).
-   - **Tính tay:** `w = 10`, `lr = 0.1`, `λ = 0.01`, giả sử dữ liệu không cần `w` này (`g = 0`). Mỗi Step: `w = 10 - 0.1 × (0 + 0.2) = 9.98`, tức nhân với `(1 - 2·lr·λ) = 0.998`. Sau `1,000` Step: `0.998^1000 ≈ 0.135`, nên `w` co từ `10` xuống còn khoảng `1.35`.
-   - **Vì sao chống overfitting:** trọng số nào dữ liệu thật sự cần (`g` luôn đẩy nó) thì giữ được. Trọng số chỉ phục vụ việc nhớ nhiễu (`g ≈ 0`) bị co dần về `0`.
-   - *(Trong thực tế dùng bản `AdamW`, sẽ học ở `L1.5`.)*
+
+   Mô hình học vẹt thường cần trọng số rất lớn để vẽ đường ranh giới ngoằn ngoèo bám theo từng điểm nhiễu. Ta cộng thêm một khoản phạt tỉ lệ với độ lớn của trọng số vào hàm lỗi:
+
+   $$L_{\text{total}} = L + \lambda \sum w^2$$
+
+   > Chú thích ký hiệu
+   > - **$L_{\text{total}}$**: tổng điểm phạt mới.
+   > - **$L$**: điểm phạt gốc tính từ dữ liệu.
+   > - **$\lambda$** (*lambda*): hệ số điều chỉnh độ mạnh của khoản phạt (ví dụ 0.01).
+   > - **$\sum w^2$**: tổng bình phương tất cả các trọng số trong mạng.
+
+   Đạo hàm của khoản phạt $\lambda w^2$ theo $w$ là $2\lambda w$, nên công thức cập nhật trọng số trở thành:
+
+   $$w \leftarrow w - lr \cdot (g + 2\lambda w)$$
+
+   > Chú thích ký hiệu
+   > - **$w$**: trọng số đang cập nhật (dấu $\leftarrow$ nghĩa là gán giá trị mới cho $w$).
+   > - **$lr$**: tốc độ học (Learning Rate).
+   > - **$g$**: gradient từ dữ liệu ($g = \frac{\partial L}{\partial w}$), kéo $w$ theo hướng đoán đúng dữ liệu.
+   > - **$2\lambda w$**: lực kéo nhẹ $w$ co dần về 0.
+
+   Thế số lần đầu với $\textcolor{#2563eb}{w = 10}$, $\textcolor{#059669}{lr = 0.1}$, $\textcolor{#c26d0a}{\lambda = 0.01}$ và giả sử dữ liệu không cần trọng số này ($\textcolor{#be123c}{g = 0}$):
+
+   $$w_{\text{new}} = \textcolor{#2563eb}{10} - \textcolor{#059669}{0.1} \cdot \big(\textcolor{#be123c}{0} + 2 \cdot \textcolor{#c26d0a}{0.01} \cdot \textcolor{#2563eb}{10}\big) = 10 - 0.02 = 9.98$$
+
+   Mỗi bước $w$ giảm đi 0.2% (nhân với 0.998). Sau 1,000 bước, $0.998^{1000} \approx 0.135$, nên trọng số thừa bị kéo từ 10 xuống còn khoảng 1.35. Ngược lại, trọng số nào dữ liệu thật sự cần thì lực $g$ đủ mạnh để giữ nó lại. Trong thực tế ta dùng phiên bản `AdamW` (sẽ học ở mục `L1.5`).
 
 ---
 
@@ -585,32 +625,52 @@ $$W = \begin{bmatrix} 1 & 0.5 \\ 0 & 0.5 \\ -1 & 0.5 \end{bmatrix}\ (\text{shape
   - $z_{\text{Chim}} = -1\cdot1 + 0.5\cdot2 + 0 = 0$
 - Kết quả: **logits `z = [2, 1, 0]`**. Đây là điểm số thô, có thể âm hoặc dương tùy ý, chưa phải xác suất.
 
-#### 2. Mắt xích ② — Softmax biến Logits thành xác suất
-- **Công thức:**
-  $$p_i = \frac{e^{z_i}}{S},\qquad S = \sum_j e^{z_j}$$
-  *Chú thích ký hiệu:* `i` = chỉ số lớp đang tính (ví dụ Mèo); `p_i` = xác suất đầu ra của lớp `i`; `z_i` = điểm số thô (logit) của lớp `i`; `e ≈ 2.718` = hằng số Euler; `S` = tổng các giá trị $e^{z_j}$ chạy qua **tất cả** các lớp `j`.
-- **Tại sao dùng $e^{z}$?** Để mọi số thành **dương** (xác suất không âm), giữ nguyên thứ tự lớn bé, và chia cho tổng `S` để các `p` cộng lại đúng `1`.
-- **Tính tay:** $e^{2} = 7.389,\ e^{1} = 2.718,\ e^{0} = 1.000$, tổng $S = 11.107$.
-  $$p = \Big[\tfrac{7.389}{11.107},\ \tfrac{2.718}{11.107},\ \tfrac{1.000}{11.107}\Big] = [\,0.6652,\ 0.2447,\ 0.0900\,]$$
-  (Mèo 66.5%, Chó 24.5%, Chim 9.0%, tổng bằng 1.)
-- **Tính chất cần nhớ:** Softmax chỉ phụ thuộc vào **khoảng cách giữa các logit**. Cộng cùng một số vào mọi logit không đổi kết quả: `[102, 101, 100]` vẫn cho `[0.6652, 0.2447, 0.0900]`. Vì vậy thư viện luôn trừ `max(z)` trước khi lấy mũ để tránh tràn số.
-- **Lưu ý quan trọng:** mỗi $p_i$ phụ thuộc vào **cả 3 logit** (vì tổng `S` chứa cả ba). Điều này làm đạo hàm của Softmax phức tạp hơn một hàm thường (xem mục 5).
+#### 2. Mắt xích ②: Softmax biến Logits thành xác suất
 
-#### 3. Mắt xích ③ — Cross-Entropy chấm điểm phạt
-- **Phân biệt 2 mảng đưa vào Cross-Entropy:**
-  - **`y` (chính là `y_true`):** Đáp án thật do **con người dán nhãn sẵn** (có trước khi chạy máy). Vì có 3 lớp `[Mèo, Chó, Chim]` và ảnh thật là Mèo, ta viết dạng 3 công tắc `0/1` (One-hot): **`y = [1, 0, 0]`** (nếu ảnh là Chó thì `[0, 1, 0]`, Chim thì `[0, 0, 1]`).
-  - **`p` (chính là `y_guess`):** Xác suất AI vừa đoán ra ở Bước 2: **`p = [0.6652, 0.2447, 0.0900]`**.
-  - *(Lưu ý: Khi chạy thật cho người dùng — Inference — thì không có `y_true` và không tính Loss, chỉ lấy `p` trả về).*
-- **Công thức tổng quát (bung hết dấu $\sum$ ra cả 3 ô):**
-  $$L = -\sum_i y_i \ln p_i = -\Big(y_{\text{Mèo}}\ln p_{\text{Mèo}} + y_{\text{Chó}}\ln p_{\text{Chó}} + y_{\text{Chim}}\ln p_{\text{Chim}}\Big)$$
-- **Thay số `y = [1, 0, 0]` và `p = [0.6652, 0.2447, 0.0900]`:**
-  $$L = -\Big(\mathbf{1}\cdot\ln(0.6652) + \mathbf{0}\cdot\ln(0.2447) + \mathbf{0}\cdot\ln(0.0900)\Big) = -\ln(0.6652) = \mathbf{0.408}$$
-  *(Mọi ô có công tắc $y_i = 0$ nhân lên đều bằng `0` nên biến mất — công thức tự rút gọn thành $-\ln p_c$, trong đó $c$ là lớp đúng!)*
-- **Hiểu trực giác tiền phạt:** `y_true = 100%`, AI đoán `66.5%` (còn thiếu `33.5%`). Ta đúng là đang phạt phần đoán thiếu đó, nhưng thay vì dùng thước thẳng `1 - p = 0.335`, Cross-Entropy dùng thước cong **`-ln(p) = 0.408`** để khi AI đoán sai nặng (ví dụ `1%`), tiền phạt vọt lên `4.61` ép máy sửa mạnh tay!
-- **Dạng tương đương** (PyTorch dùng dạng này vì ổn định số học, gọi là log-sum-exp):
-  $$L = -z_c + \ln\sum_j e^{z_j} = -2 + \ln(11.107) = -2 + 2.408 = 0.408$$
-  *Chú thích ký hiệu:* `c` = chỉ số lớp đáp án đúng (ở đây là Mèo); `z_c` = logit của lớp đúng `c`; $\sum_j e^{z_j}$ = tổng mũ của tất cả các lớp `j`.
-- Trong PyTorch, `nn.CrossEntropyLoss` **đã chứa sẵn Softmax bên trong**, nên bạn đưa thẳng logits `z` vào, không tự thêm Softmax phía trước.
+$$p_i = \frac{e^{z_i}}{S},\qquad S = \sum_j e^{z_j}$$
+
+> Chú thích ký hiệu
+> - **$i$**: chỉ số lớp đang tính (ví dụ Mèo).
+> - **$p_i$**: xác suất đầu ra của lớp $i$.
+> - **$z_i$**: điểm số thô (logit) của lớp $i$.
+> - **$e$**: hằng số Euler ($\approx 2.718$), dùng hàm mũ $e^z$ để mọi số đều dương và giữ nguyên thứ tự lớn bé.
+> - **$S$**: tổng các giá trị $e^{z_j}$ chạy qua tất cả các lớp $j$, dùng để chia sao cho tổng xác suất bằng đúng 1.
+
+Thế số lần đầu với $\textcolor{#2563eb}{z_{\text{Mèo}} = 2}$, $\textcolor{#059669}{z_{\text{Chó}} = 1}$, $\textcolor{#c26d0a}{z_{\text{Chim}} = 0}$. Ta có $e^{\textcolor{#2563eb}{2}} = \textcolor{#2563eb}{7.389}$, $e^{\textcolor{#059669}{1}} = \textcolor{#059669}{2.718}$, $e^{\textcolor{#c26d0a}{0}} = \textcolor{#c26d0a}{1.000}$, tổng $S = 11.107$:
+
+$$p = \left[\frac{\textcolor{#2563eb}{7.389}}{11.107},\ \frac{\textcolor{#059669}{2.718}}{11.107},\ \frac{\textcolor{#c26d0a}{1.000}}{11.107}\right] = [\,0.6652,\ 0.2447,\ 0.0900\,]$$
+
+Kết quả là Mèo 66.5%, Chó 24.5%, Chim 9.0%, cộng lại đúng bằng 1.
+
+Hai tính chất cần nhớ của Softmax: thứ nhất, nó chỉ phụ thuộc vào khoảng cách giữa các logit (cộng cùng một số vào mọi logit không đổi kết quả, nên thư viện luôn trừ `max(z)` trước khi lấy mũ để tránh tràn số). Thứ hai, mỗi xác suất $p_i$ phụ thuộc vào cả 3 logit vì mẫu số $S$ chứa cả ba; điều này làm đạo hàm Softmax có dạng bảng 3×3 ở mục 5.
+
+#### 3. Mắt xích ③: Cross-Entropy chấm điểm phạt
+
+Cross-Entropy nhận vào hai mảng: nhãn thật **$y$** (tức $y_{\text{true}}$ do con người dán sẵn, ở đây ảnh thật là Mèo nên $y = [1, 0, 0]$) và xác suất dự đoán **$p$** (tức $y_{\text{guess}}$ AI vừa tính ra ở bước 2, $p = [0.6652, 0.2447, 0.0900]$). Khi chạy thực tế cho người dùng (Inference) thì không có $y$ và không tính Loss.
+
+Công thức tổng quát (bung dấu tổng $\sum$ ra đủ 3 lớp):
+
+$$L = -\sum_i y_i \ln p_i = -\Big(y_{\text{Mèo}}\ln p_{\text{Mèo}} + y_{\text{Chó}}\ln p_{\text{Chó}} + y_{\text{Chim}}\ln p_{\text{Chim}}\Big)$$
+
+> Chú thích ký hiệu
+> - **$L$**: điểm phạt (Loss) cần tối thiểu hóa.
+> - **$y_i$**: công tắc đáp án thật của lớp $i$ (1 nếu là lớp đúng, 0 nếu là lớp sai).
+> - **$p_i$**: xác suất AI dự đoán cho lớp $i$.
+
+Thế số lần đầu với $\textcolor{#2563eb}{y = [1, 0, 0]}$ và $\textcolor{#059669}{p = [0.6652, 0.2447, 0.0900]}$:
+
+$$L = -\Big(\textcolor{#2563eb}{1}\cdot\ln(\textcolor{#059669}{0.6652}) + \textcolor{#2563eb}{0}\cdot\ln(\textcolor{#059669}{0.2447}) + \textcolor{#2563eb}{0}\cdot\ln(\textcolor{#059669}{0.0900})\Big) = -\ln(0.6652) = 0.408$$
+
+Mọi ô có công tắc bằng 0 nhân lên đều biến mất, nên công thức tự rút gọn thành $-\ln p_c$ (với $c$ là lớp đúng). Về trực giác, ảnh thật là 100% Mèo mà AI mới đoán 66.5% (thiếu 33.5%); thay vì phạt tuyến tính $1 - p = 0.335$, Cross-Entropy dùng thang cong $-\ln(p) = 0.408$ để khi AI đoán sai nặng (như 1%) thì tiền phạt vọt lên 4.61.
+
+Trong PyTorch, hàm `nn.CrossEntropyLoss` đã gộp sẵn Softmax bên trong theo dạng log-sum-exp ổn định số học, nên bạn truyền thẳng logits $z$ vào:
+
+$$L = -z_c + \ln\sum_j e^{z_j} = -2 + \ln(11.107) = 0.408$$
+
+> Chú thích ký hiệu
+> - **$c$**: chỉ số của lớp đáp án đúng (ở đây là Mèo).
+> - **$z_c$**: logit của lớp đáp án đúng.
+> - **$\sum_j e^{z_j}$**: tổng lũy thừa $e^{z_j}$ của tất cả các lớp $j$.
 
 #### 4. Tổng kết pha xuôi
 | Bước | Công thức | Kết quả |
@@ -702,15 +762,25 @@ Xét bài toán phân loại 3 con vật `[Mèo, Chó, Chim]`, với bức ảnh
    - Nhìn công thức Softmax ở mục 2: muốn `p_Mèo` đạt `99.999%`, máy phải **đẩy điểm số thô (logit) của Mèo lên cực lớn** (ví dụ `[+50, -20, -20]`, tiến tới $+\infty$)!
    - **Hậu quả:** Vì bị ép lúc nào cũng phải đẩy logit lên cực lớn, khi gặp một bức ảnh **mờ nhòe rất khó đoán** (đáng ra nên báo khiêm tốn `55% Mèo, 45% Chó`), mô hình vẫn phán chắc nịch **`99.9% là Chó`** — đoán sai mà vẫn tự tin 99.9%!
    - **Calibration (Hiệu chuẩn độ tự tin)** nghĩa là: *nếu AI bảo "tôi tự tin 70%" trên 100 ảnh, thì thực tế nó phải đúng khoảng 70 ảnh.* Báo `99%` nhưng thực tế chỉ đúng `70%` gọi là **Calibration kém**.
-3. **Label Smoothing chữa bằng cách nào? (Tính tay từng ô!)**
-   - Thay vì ép đáp án cứng `[1.0, 0.0, 0.0]`, ta làm mềm đi một lượng $\epsilon = 0.1$ (`10%`) rồi chia đều cho cả $C = 3$ lớp:
-     $$y_i^{\text{smooth}} = (1 - \epsilon) \cdot y_i + \frac{\epsilon}{C}$$
-     *Chú thích ký hiệu:* $y_i^{\text{smooth}}$ = nhãn mềm mới của lớp `i`; $y_i$ = nhãn cứng gốc (`1` cho lớp đúng, `0` cho lớp sai); $\epsilon$ (*epsilon*) = tỷ lệ làm mềm do bạn chọn (ví dụ `0.1`); $C$ = tổng số lớp (ở đây là `3`).
-   - Thay số ($\epsilon = 0.1,\; C = 3 \implies \frac{\epsilon}{C} \approx 0.033$):
-     - **Mèo** ($y_0 = 1$): $0.9 \times 1 + 0.033 = \mathbf{0.933}$ (`93.3%`)
-     - **Chó** ($y_1 = 0$): $0.9 \times 0 + 0.033 = \mathbf{0.033}$ (`3.3%`)
-     - **Chim** ($y_2 = 0$): $0.9 \times 0 + 0.033 = \mathbf{0.033}$ (`3.3%`)
-     - *(Tổng vẫn đúng `0.933 + 0.033 + 0.033 = 1.000` ✅).*
+3. **Label Smoothing chữa bằng cách nào?**
+
+   Thay vì ép đáp án cứng `[1.0, 0.0, 0.0]`, ta làm mềm đi một tỷ lệ nhỏ rồi chia đều cho cả $C$ lớp:
+
+   $$y_i^{\text{smooth}} = (1 - \epsilon) \cdot y_i + \frac{\epsilon}{C}$$
+
+   > Chú thích ký hiệu
+   > - **$y_i^{\text{smooth}}$**: nhãn mềm mới của lớp $i$.
+   > - **$y_i$**: nhãn cứng gốc (1 cho lớp đúng, 0 cho lớp sai).
+   > - **$\epsilon$** (*epsilon*): tỷ lệ làm mềm do bạn chọn (ví dụ 0.1).
+   > - **$C$**: tổng số lớp (ở đây là 3).
+
+   Thế số lần đầu với $\textcolor{#059669}{\epsilon = 0.1}$ và $\textcolor{#c26d0a}{C = 3}$ (nên $\frac{\epsilon}{C} \approx 0.033$):
+
+   - Mèo ($\textcolor{#2563eb}{y_0 = 1}$): $(1 - \textcolor{#059669}{0.1}) \times \textcolor{#2563eb}{1} + \frac{\textcolor{#059669}{0.1}}{\textcolor{#c26d0a}{3}} = 0.933$ (93.3%)
+   - Chó ($\textcolor{#2563eb}{y_1 = 0}$): $(1 - \textcolor{#059669}{0.1}) \times \textcolor{#2563eb}{0} + \frac{\textcolor{#059669}{0.1}}{\textcolor{#c26d0a}{3}} = 0.033$ (3.3%)
+   - Chim ($\textcolor{#2563eb}{y_2 = 0}$): $(1 - \textcolor{#059669}{0.1}) \times \textcolor{#2563eb}{0} + \frac{\textcolor{#059669}{0.1}}{\textcolor{#c26d0a}{3}} = 0.033$ (3.3%)
+
+   Tổng ba lớp vẫn đúng bằng 1.000.
 4. **Kết quả:** Nếu mô hình cố đẩy logit lên `[+50, -20, -20]` để ra `99.999%`, nó sẽ **bị phạt ngược lại** vì lệch xa mục tiêu `93.3%`! Nhờ vậy, mô hình dừng lại ở mức logit vừa phải → **ngăn tạo ra phân phối quá tự tin (overconfident)** và **cải thiện Calibration**, dù giá trị log-likelihood trên nhãn cứng có thể giảm nhẹ (vì `ln(0.933)` hơi thấp hơn `ln(0.999)`).
 5. **Label Smoothing giới hạn độ tự tin, không giới hạn độ chính xác (Accuracy):**
    - Softmax chỉ phụ thuộc vào **khoảng cách giữa các logit** (cộng cùng một số vào mọi logit không đổi kết quả). Với 3 lớp và nhãn mềm `[0.933, 0.033, 0.033]`, điểm tối ưu của Loss nằm ở khoảng cách `z_Mèo - z_Chó = ln(0.933 / 0.033) ≈ 3.3`. Ví dụ `z = [3.3, 0, 0]` cho `p_Mèo = 93.3%`.
@@ -718,10 +788,17 @@ Xét bài toán phân loại 3 con vật `[Mèo, Chó, Chim]`, với bức ảnh
    - **Chọn đáp án** bằng `argmax` (lớp có logit lớn nhất). Chỉ cần Mèo vẫn lớn nhất thì đáp án vẫn đúng, dù báo `93%` hay `99.99%`. Nên Label Smoothing **không chặn trần Accuracy ở 93%**.
    - **Cái bị giới hạn** là mức tự tin: mô hình không còn báo `99.99%` cho những ảnh khó. Đây là một đánh đổi thật: likelihood trên nhãn cứng giảm nhẹ, đổi lại Calibration tốt hơn. Nó không phải "miễn phí".
    - **Lưu ý:** mô hình không bị chặn cứng ở `3.3`. Đi quá điểm đó Loss chỉ tăng dần, nên mô hình tự dừng gần đó.
-6. **Z-Loss: cách khác để logits không phình ra mà vẫn giữ nhãn cứng `100%`:**
-   - Cộng thêm vào Loss một khoản phạt trên `log Σ e^z` (còn gọi là log-normalizer, đây là đại lượng xấp xỉ logit lớn nhất):
-     $$L_{\text{total}} = L_{\text{CE}} + \alpha \cdot \Big(\log \sum_i e^{z_i}\Big)^2$$
-     *Chú thích ký hiệu:* `L_total` = tổng điểm phạt mới; `L_CE` = lỗi Cross-Entropy gốc; $\alpha$ (*alpha*) = hệ số phạt rất nhỏ (ví dụ $10^{-4}$); $z_i$ = logit của từng lớp `i`.
+6. **Z-Loss: giữ nhãn cứng 100% nhưng vẫn chặn logits phình to**
+
+   Cộng thêm vào Loss một khoản phạt nhỏ lên $\log \sum e^{z_i}$ (đại lượng xấp xỉ giá trị logit lớn nhất):
+
+   $$L_{\text{total}} = L_{\text{CE}} + \alpha \cdot \Big(\log \sum_i e^{z_i}\Big)^2$$
+
+   > Chú thích ký hiệu
+   > - **$L_{\text{total}}$**: tổng điểm phạt mới.
+   > - **$L_{\text{CE}}$**: điểm phạt Cross-Entropy gốc.
+   > - **$\alpha$** (*alpha*): hệ số phạt rất nhỏ (ví dụ $10^{-4}$).
+   > - **$z_i$**: logit của lớp thứ $i$.
    - **Tính tay** với 2 lớp, logits `[z, 0]`, `α = 10^-4`, nhãn cứng `[1, 0]`:
 
      | `z` | Cross-Entropy | Khoản phạt Z-Loss | **Tổng** |

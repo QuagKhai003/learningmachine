@@ -4,50 +4,64 @@
    ========================================================= */
 
 :root {
-  --bg: #faf9f6;
+  --bg: #faf9f5;
   --surface: #ffffff;
-  --surface-muted: #f3f2ee;
-  --border: #e5e4df;
-  --text: #1f2328;
-  --text-muted: #5c636a;
+  --surface-muted: #f2f0ea;
+  --border: #e6e4dc;
+  --text: #22252a;
+  --text-muted: #606770;
   --accent: #2c5e4f;
   --accent-soft: #eaf2ef;
-  --code-bg: #f4f3ef;
-  --quote-border: #b8c4be;
-  --quote-bg: #f5f6f3;
+  --code-bg: #f3f1eb;
+  --quote-border: #c5cec9;
+  --quote-bg: #f6f6f2;
+  --legend-bg: #f5f4ef;
+  --legend-border: #e0ded5;
+  --sem-blue: #2563eb;
+  --sem-green: #059669;
+  --sem-amber: #c26d0a;
+  --sem-rose: #be123c;
   --font-size: 16.5px;
-  --line-height: 1.78;
+  --line-height: 1.82;
   --sidebar-width: 268px;
   --toc-width: 236px;
   --topbar-height: 54px;
 }
 
 html[data-theme="sepia"] {
-  --bg: #f4ecd8;
+  --bg: #f5eedc;
   --surface: #fbf6e9;
   --surface-muted: #ece2c9;
   --border: #dfd3b5;
-  --text: #3b3124;
-  --text-muted: #70604a;
+  --text: #382e22;
+  --text-muted: #6e5e48;
   --accent: #6b4c2a;
   --accent-soft: #eadcc0;
   --code-bg: #eee4cc;
   --quote-border: #bfa882;
   --quote-bg: #efe6d0;
+  --legend-bg: #efe7d2;
+  --legend-border: #d9caa8;
 }
 
 html[data-theme="dark"] {
-  --bg: #16181a;
-  --surface: #1d2023;
-  --surface-muted: #24282c;
-  --border: #2d3238;
-  --text: #e3e6e8;
-  --text-muted: #98a1aa;
+  --bg: #151719;
+  --surface: #1b1e21;
+  --surface-muted: #23272b;
+  --border: #2c3137;
+  --text: #dfe3e6;
+  --text-muted: #939ca6;
   --accent: #7ab8a3;
-  --accent-soft: #20312c;
-  --code-bg: #202428;
-  --quote-border: #3d4d47;
-  --quote-bg: #1b2022;
+  --accent-soft: #1e2f2a;
+  --code-bg: #1f2327;
+  --quote-border: #3b4b45;
+  --quote-bg: #1a1f21;
+  --legend-bg: #1a1d20;
+  --legend-border: #2c3238;
+  --sem-blue: #60a5fa;
+  --sem-green: #34d399;
+  --sem-amber: #fbbf24;
+  --sem-rose: #fb7185;
 }
 
 * {
@@ -364,11 +378,11 @@ body {
 .main {
   flex: 1;
   min-width: 0;
-  padding: 36px 28px 72px;
+  padding: 44px 32px 84px;
 }
 
 .article {
-  max-width: 72ch;
+  max-width: 68ch;
   margin: 0 auto;
 }
 
@@ -483,24 +497,65 @@ body {
 }
 
 .article p {
-  margin: 0 0 1rem;
+  margin: 0 0 1.15rem;
 }
 
 .article ul,
 .article ol {
-  margin: 0 0 1.1rem;
-  padding-left: 1.45rem;
+  margin: 0 0 1.25rem;
+  padding-left: 1.4rem;
 }
 
 .article li {
-  margin-bottom: 0.42rem;
+  margin-bottom: 0.5rem;
 }
 
 .article li > ul,
 .article li > ol {
-  margin-top: 0.35rem;
-  margin-bottom: 0.35rem;
+  margin-top: 0.4rem;
+  margin-bottom: 0.4rem;
 }
+
+/* Clean Symbol Legend Box (Chú thích ký hiệu) */
+.article blockquote.legend-box {
+  border-left: 3px solid var(--accent);
+  background: var(--legend-bg);
+  border-top: 1px solid var(--legend-border);
+  border-right: 1px solid var(--legend-border);
+  border-bottom: 1px solid var(--legend-border);
+  border-radius: 8px;
+  padding: 14px 18px;
+  margin: 1rem 0 1.4rem;
+  font-size: 0.94rem;
+}
+
+.article blockquote.legend-box > p:first-child {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  font-weight: 600;
+  margin-bottom: 0.65rem;
+}
+
+.article blockquote.legend-box ul {
+  list-style: none;
+  padding-left: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.42rem;
+}
+
+.article blockquote.legend-box li {
+  margin: 0;
+  line-height: 1.62;
+}
+
+/* Semantic color classes for first-time formula substitutions */
+.c-blue  { color: var(--sem-blue);  font-weight: 600; }
+.c-green { color: var(--sem-green); font-weight: 600; }
+.c-amber { color: var(--sem-amber); font-weight: 600; }
+.c-rose  { color: var(--sem-rose);  font-weight: 600; }
 
 .article a {
   color: var(--accent);

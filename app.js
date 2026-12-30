@@ -584,6 +584,12 @@ function enhanceArticle(modId) {
 
 function updateCheckpointBlur() {
   els.article.querySelectorAll("blockquote").forEach((bq) => {
+    const firstP = bq.querySelector("p");
+    if (firstP && /chú thích ký hiệu/i.test(firstP.textContent.trim())) {
+      bq.classList.add("legend-box");
+      return;
+    }
+
     const html = bq.innerHTML;
     if (!html.includes("Đáp án")) return;
 
